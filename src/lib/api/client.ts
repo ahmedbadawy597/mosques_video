@@ -113,6 +113,15 @@ export async function apiRequest<T>(
   const payload = await parseBody(res)
 
   if (!res.ok) {
+    if (
+      res.status === 405 ||
+      (typeof payload === 'string' && /<!DOCTYPE html/i.test(payload))
+    ) {
+      throw new ApiError(
+        res.status,
+        'تعذر الوصول لخادم المصادقة (تأكد أن /v1 موجَّه للـ API في الإنتاج)',
+      )
+    }
     const err =
       payload && typeof payload === 'object' && 'error' in (payload as object)
         ? (payload as ApiErrorBody).error

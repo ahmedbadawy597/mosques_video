@@ -3,4 +3,6 @@ dist
 .git
 legacy
 *.log
-.env*
+.env
+.env.local
+.env.*.local

@@ -1,6 +1,9 @@
 services:
   mosques-portfolio:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_API_BASE_URL: /v1
     container_name: mosques-portfolio
     restart: unless-stopped
     environment:

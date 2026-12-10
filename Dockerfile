@@ -4,7 +4,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 ARG VITE_STORY_TOKEN=""
+ARG VITE_API_BASE_URL=/v1
 ENV VITE_STORY_TOKEN=$VITE_STORY_TOKEN
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN npx vite build
 
 FROM nginx:1.27-alpine
