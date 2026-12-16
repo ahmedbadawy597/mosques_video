@@ -78,10 +78,15 @@ function ensureRefresh() {
   return refreshPromise
 }
 
-async function execAuthorized(path: string, options: RequestOptions = {}) {
-  const { method = 'GET', body, auth = true, signal } = options
+async function execAuthorized(
+  path: string,
+  options: RequestOptions & { formData?: FormData } = {},
+) {
+  const { method = 'GET', body, auth = true, signal, formData } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !formData) {
+    headers['Content-Type'] = 'application/json'
+  }
 
   let token = auth ? getAccessToken() : null
   if (auth && token) headers.Authorization = `Bearer ${token}`
@@ -90,7 +95,11 @@ async function execAuthorized(path: string, options: RequestOptions = {}) {
     fetch(buildApiUrl(path), {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: formData
+        ? formData
+        : body !== undefined
+          ? JSON.stringify(body)
+          : undefined,
       signal,
     })
 
@@ -142,6 +151,67 @@ export function apiGet<T>(path: string, auth = true) {
   return apiRequest<T>(path, { method: 'GET', auth })
 }
 
+export async function apiGetWithMeta<T>(
+  path: string,
+  auth = true,
+): Promise<{ data: T; meta?: Record<string, unknown> }> {
+  const res = await execAuthorized(path, { method: 'GET', auth })
+  const payload = await parseBody(res)
+
+  if (!res.ok) {
+    const err =
+      payload && typeof payload === 'object' && 'error' in (payload as object)
+        ? (payload as ApiErrorBody).error
+        : `HTTP ${res.status}`
+    throw new ApiError(res.status, err)
+  }
+
+  if (payload && typeof payload === 'object' && 'success' in (payload as object)) {
+    const envelope = payload as ApiSuccess<T> | ApiErrorBody
+    if (!envelope.success) throw new ApiError(res.status, envelope.error)
+    return { data: envelope.data, meta: envelope.meta }
+  }
+
+  return { data: payload as T }
+}
+
 export function apiPost<T>(path: string, body?: unknown, auth = true) {
   return apiRequest<T>(path, { method: 'POST', body, auth })
+}
+
+export function apiPatch<T>(path: string, body?: unknown, auth = true) {
+  return apiRequest<T>(path, { method: 'PATCH', body, auth })
+}
+
+export function apiDelete<T>(path: string, auth = true) {
+  return apiRequest<T>(path, { method: 'DELETE', auth })
+}
+
+export async function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  auth = true,
+): Promise<T> {
+  const res = await execAuthorized(path, {
+    method: 'POST',
+    formData,
+    auth,
+  })
+  const payload = await parseBody(res)
+
+  if (!res.ok) {
+    const err =
+      payload && typeof payload === 'object' && 'error' in (payload as object)
+        ? (payload as ApiErrorBody).error
+        : `HTTP ${res.status}`
+    throw new ApiError(res.status, err)
+  }
+
+  if (payload && typeof payload === 'object' && 'success' in (payload as object)) {
+    const envelope = payload as ApiSuccess<T> | ApiErrorBody
+    if (!envelope.success) throw new ApiError(res.status, envelope.error)
+    return envelope.data
+  }
+
+  return payload as T
 }

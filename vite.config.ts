@@ -19,12 +19,6 @@ export default defineConfig({
         target: 'http://localhost:3000',
         changeOrigin: true,
       },
-      '/arcgis-portal': {
-        target: 'https://geoportal.strategizeit.us',
-        changeOrigin: true,
-        secure: true,
-        rewrite: (p) => p.replace(/^\/arcgis-portal/, '/arcgis'),
-      },
     },
   },
   build: {

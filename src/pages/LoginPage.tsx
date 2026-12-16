@@ -1,14 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { APP_CONFIG } from '@/config/app'
 import { getAuthErrorMessage, useAuth } from '@/app/providers/AuthProvider'
 import { clearTokens } from '@/lib/auth/tokenStorage'
-import { isAssistantUser } from '@/lib/api/types'
+import { isStaffUser } from '@/lib/api/types'
 import './login.css'
 
 export function LoginPage() {
-  const { login, logout, isAssistant, loading, isAuthenticated } = useAuth()
+  const { login, logout, loading, isAuthenticated } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const from =
+    (location.state as { from?: string } | null)?.from &&
+    (location.state as { from?: string }).from !== '/login'
+      ? (location.state as { from: string }).from
+      : '/manage'
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -17,11 +23,11 @@ export function LoginPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    document.title = `دخول الإدارة — ${APP_CONFIG.title}`
+    document.title = `تسجيل الدخول — ${APP_CONFIG.title}`
   }, [])
 
-  if (!loading && isAuthenticated && isAssistant) {
-    return <Navigate to="/manage" replace />
+  if (!loading && isAuthenticated) {
+    return <Navigate to={from} replace />
   }
 
   async function onSubmit(e: FormEvent) {
@@ -30,13 +36,13 @@ export function LoginPage() {
     setBusy(true)
     try {
       const logged = await login(username, password)
-      if (!isAssistantUser(logged)) {
+      if (!isStaffUser(logged)) {
         await logout()
         clearTokens()
-        setError('هذا الحساب ليس لديه صلاحية إدارة المساجد (مطلوب دور المساعد).')
+        setError('هذا الحساب غير مصرح له بالدخول إلى منصة الوزارة.')
         return
       }
-      navigate('/manage', { replace: true })
+      navigate(from, { replace: true })
     } catch (err) {
       setError(getAuthErrorMessage(err))
     } finally {
@@ -56,8 +62,8 @@ export function LoginPage() {
             decoding="async"
           />
           <p className="login-org">{APP_CONFIG.orgName}</p>
-          <h1>دخول إدارة المساجد</h1>
-          <p>للمساعد فقط — باقي المنصة متاحة للجميع دون تسجيل دخول</p>
+          <h1>تسجيل الدخول</h1>
+          <p>منصة التصوير الجوي للمساجد — للموظفين المصرّح لهم فقط</p>
         </div>
 
         <form className="login-form" onSubmit={(e) => void onSubmit(e)} noValidate>
@@ -93,7 +99,10 @@ export function LoginPage() {
                 onClick={() => setShowPass((v) => !v)}
                 aria-label={showPass ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               >
-                <i className={`fa-solid ${showPass ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden />
+                <i
+                  className={`fa-solid ${showPass ? 'fa-eye-slash' : 'fa-eye'}`}
+                  aria-hidden
+                />
               </button>
             </div>
           </label>
@@ -104,14 +113,15 @@ export function LoginPage() {
             </div>
           ) : null}
 
-          <button className="btn btn-primary login-submit" type="submit" disabled={busy}>
-            {busy ? 'جاري التحقق…' : 'دخول الإدارة'}
+          <button
+            className="btn btn-primary login-submit"
+            type="submit"
+            disabled={busy}
+          >
+            {busy ? 'جاري التحقق…' : 'دخول المنصة'}
           </button>
         </form>
 
-        <Link className="login-back" to="/">
-          العودة للمنصة العامة
-        </Link>
         <p className="login-powered">{APP_CONFIG.poweredBy}</p>
       </div>
     </div>

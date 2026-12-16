@@ -52,7 +52,13 @@ export class ApiError extends Error {
   }
 }
 
-export function isAssistantUser(user: AuthUser | null | undefined): boolean {
+export function isStaffUser(user: AuthUser | null | undefined): boolean {
   if (!user) return false
-  return user.role === 'assistant' || user.jobTitle === 'assistant'
+  const role = user.role || user.jobTitle
+  return role === 'assistant' || role === 'admin'
+}
+
+/** @deprecated use isStaffUser — kept for older imports */
+export function isAssistantUser(user: AuthUser | null | undefined): boolean {
+  return isStaffUser(user)
 }

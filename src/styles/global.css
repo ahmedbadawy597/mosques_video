@@ -68,6 +68,12 @@ img {
   display: block;
 }
 
+/* Leaflet tiles break if constrained by the global img max-width rule. */
+.leaflet-container img,
+.leaflet-tile {
+  max-width: none !important;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -96,6 +102,7 @@ html.dark ::-webkit-scrollbar-thumb {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  background: var(--bg);
 }
 
 .main-area {
@@ -106,6 +113,13 @@ html.dark ::-webkit-scrollbar-thumb {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  background:
+    radial-gradient(
+      900px 420px at 100% 0%,
+      color-mix(in srgb, var(--primary-soft) 55%, transparent),
+      transparent 60%
+    ),
+    var(--bg);
 }
 
 .main-scroll {
@@ -113,15 +127,17 @@ html.dark ::-webkit-scrollbar-thumb {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: max(12px, env(safe-area-inset-top, 0px))
-    max(12px, env(safe-area-inset-inline-end, 0px))
-    max(20px, env(safe-area-inset-bottom, 0px))
-    max(12px, env(safe-area-inset-inline-start, 0px));
+  padding: max(var(--space-4), env(safe-area-inset-top, 0px))
+    max(var(--space-4), env(safe-area-inset-inline-end, 0px))
+    max(var(--space-6), env(safe-area-inset-bottom, 0px))
+    max(var(--space-4), env(safe-area-inset-inline-start, 0px));
 }
 
 .page-stack {
   display: grid;
-  gap: 20px;
+  gap: var(--space-6);
+  width: min(100%, var(--content-max));
+  margin-inline: auto;
 }
 
 @media (min-width: 768px) {
@@ -130,7 +146,7 @@ html.dark ::-webkit-scrollbar-thumb {
   }
 
   .page-stack {
-    gap: 32px;
+    gap: var(--space-8);
   }
 }
 

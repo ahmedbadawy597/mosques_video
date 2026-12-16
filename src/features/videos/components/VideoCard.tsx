@@ -39,9 +39,8 @@ export function VideoCard({ video }: VideoCardProps) {
   }, [])
 
   const mapHref = isSpecified(video.mapUrl) ? toSafeHref(video.mapUrl) : null
-  const storyHref = isSpecified(video.storyUrl) ? toSafeHref(video.storyUrl) : null
   const governorate = video.governorate || APP_CONFIG.unspecified
-  const dateLabel = video.date || APP_CONFIG.unspecified
+  const address = video.address?.trim()
 
   return (
     <article ref={rootRef} className="video-card">
@@ -51,7 +50,6 @@ export function VideoCard({ video }: VideoCardProps) {
           name={video.name}
           videoUrl={video.videoUrl}
           videoType={video.videoType}
-          storyUrl={video.storyUrl}
           governorate={governorate}
           active={active}
           showGovernorate={false}
@@ -64,17 +62,19 @@ export function VideoCard({ video }: VideoCardProps) {
           {video.name || APP_CONFIG.unspecified}
         </h3>
 
-        <dl className="video-card-facts">
-          <div>
-            <dt>تاريخ التصوير</dt>
-            <dd>{dateLabel}</dd>
-          </div>
-        </dl>
+        {address ? (
+          <dl className="video-card-facts">
+            <div>
+              <dt>العنوان</dt>
+              <dd>{address}</dd>
+            </div>
+          </dl>
+        ) : null}
 
         <div className="video-card-actions" role="group" aria-label="روابط المسجد">
           {mapHref ? (
             <a
-              className="video-btn video-btn-secondary"
+              className="video-btn video-btn-primary"
               href={mapHref}
               target="_blank"
               rel="noopener noreferrer"
@@ -83,26 +83,12 @@ export function VideoCard({ video }: VideoCardProps) {
               عرض الموقع
             </a>
           ) : (
-            <span className="video-btn video-btn-secondary is-disabled" aria-disabled="true">
-              <i className="fa-solid fa-location-dot" aria-hidden />
-              غير متاح
-            </span>
-          )}
-
-          {storyHref ? (
-            <a
-              className="video-btn video-btn-primary"
-              href={storyHref}
-              target="_blank"
-              rel="noopener noreferrer"
+            <span
+              className="video-btn video-btn-secondary is-disabled"
+              aria-disabled="true"
             >
-              <i className="fa-solid fa-book-open" aria-hidden />
-              خريطة القصة
-            </a>
-          ) : (
-            <span className="video-btn video-btn-primary is-disabled" aria-disabled="true">
-              <i className="fa-solid fa-book-open" aria-hidden />
-              غير متاح
+              <i className="fa-solid fa-location-dot" aria-hidden />
+              الموقع غير متاح
             </span>
           )}
         </div>

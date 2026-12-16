@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { fetchMe, login as loginRequest, logout as logoutRequest } from '@/lib/api/authApi'
-import { ApiError, isAssistantUser, type AuthUser } from '@/lib/api/types'
+import { ApiError, isStaffUser, type AuthUser } from '@/lib/api/types'
 import { clearTokens, getAccessToken, getRefreshToken } from '@/lib/auth/tokenStorage'
 
 interface AuthContextValue {
@@ -16,6 +16,7 @@ interface AuthContextValue {
   loading: boolean
   isAuthenticated: boolean
   isAssistant: boolean
+  isStaff: boolean
   login: (username: string, password: string) => Promise<AuthUser>
   logout: () => Promise<void>
 }
@@ -70,8 +71,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       loading,
-      isAuthenticated: Boolean(user),
-      isAssistant: isAssistantUser(user),
+      isAuthenticated: Boolean(user) && isStaffUser(user),
+      isAssistant: isStaffUser(user),
+      isStaff: isStaffUser(user),
       login,
       logout,
     }),

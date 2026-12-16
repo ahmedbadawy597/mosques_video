@@ -2,7 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, useRoutes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { LoadingState } from '@/components/common/LoadingState'
-import { AssistantRoute } from './AssistantRoute'
+import { ProtectedRoute } from './ProtectedRoute'
 
 const HomePage = lazy(() =>
   import('@/pages/HomePage').then((m) => ({ default: m.HomePage })),
@@ -10,6 +10,11 @@ const HomePage = lazy(() =>
 const ManageMosquesPage = lazy(() =>
   import('@/pages/ManageMosquesPage').then((m) => ({
     default: m.ManageMosquesPage,
+  })),
+)
+const MosqueLandingPage = lazy(() =>
+  import('@/pages/MosqueLandingPage').then((m) => ({
+    default: m.MosqueLandingPage,
   })),
 )
 const ReportsPage = lazy(() =>
@@ -39,7 +44,11 @@ export function AppRouter() {
     },
     {
       path: '/',
-      element: <AppShell />,
+      element: (
+        <ProtectedRoute>
+          <AppShell />
+        </ProtectedRoute>
+      ),
       children: [
         {
           index: true,
@@ -56,11 +65,17 @@ export function AppRouter() {
         {
           path: 'manage',
           element: (
-            <AssistantRoute>
-              <SuspensePage>
-                <ManageMosquesPage />
-              </SuspensePage>
-            </AssistantRoute>
+            <SuspensePage>
+              <ManageMosquesPage />
+            </SuspensePage>
+          ),
+        },
+        {
+          path: 'manage/mosques/:objectId',
+          element: (
+            <SuspensePage>
+              <MosqueLandingPage />
+            </SuspensePage>
           ),
         },
         {

@@ -1,8 +1,14 @@
 .video-player {
   position: relative;
   aspect-ratio: 16 / 9;
-  background: #000;
+  background: #0a1f1a;
   overflow: hidden;
+}
+
+.video-player.is-hero {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 100%;
 }
 
 .video-el,
@@ -12,6 +18,12 @@
   border: 0;
   object-fit: cover;
   display: block;
+  position: relative;
+  z-index: 1;
+}
+
+.video-el.is-preparing {
+  opacity: 0;
 }
 
 .video-placeholder {
@@ -19,16 +31,30 @@
   height: 100%;
   display: grid;
   place-items: center;
+  gap: 10px;
   background: linear-gradient(160deg, #0f3a32, #14533d 50%, #0a2822);
   color: rgba(255, 255, 255, 0.72);
   font-size: 26px;
+}
+
+.video-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  font-size: 14px;
+  font-weight: 700;
+  color: #e8f5ef;
+}
+
+.video-loading i {
+  font-size: 22px;
 }
 
 .gov-chip {
   position: absolute;
   top: 12px;
   inset-inline-end: 12px;
-  z-index: 2;
+  z-index: 4;
   background: rgba(10, 40, 34, 0.72);
   backdrop-filter: blur(10px);
   color: #f7f4ea;
@@ -44,7 +70,7 @@
 .video-error {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;

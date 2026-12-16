@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useVideos } from '@/app/providers/VideosProvider'
 import { EmptyState } from '@/components/common/EmptyState'
 import { LoadingState } from '@/components/common/LoadingState'
@@ -6,32 +6,52 @@ import { Button } from '@/components/ui/Button'
 import { HomeFilters } from '@/features/videos/components/HomeFilters'
 import { StatsCards } from '@/features/videos/components/StatsCards'
 import { VideoGrid } from '@/features/videos/components/VideoGrid'
-import { useVideoFilters } from '@/features/videos/hooks/useVideoFilters'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import '@/features/videos/components/filters.css'
 
 export function HomePage() {
-  const { videos, status, error, stats, reload } = useVideos()
+  const { videos, status, error, stats, meta, reload } = useVideos()
   const [search, setSearch] = useState('')
   const [governorate, setGovernorate] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 320)
+  const skipInitialFilterFetch = useRef(true)
 
-  const filters = useMemo(
-    () => ({ search, governorate, date: '' }),
-    [search, governorate],
-  )
-  const filtered = useVideoFilters(videos, filters)
+  useEffect(() => {
+    if (skipInitialFilterFetch.current && !debouncedSearch && !governorate) {
+      skipInitialFilterFetch.current = false
+      return
+    }
+    skipInitialFilterFetch.current = false
+    void reload({
+      search: debouncedSearch,
+      governorate,
+      page: 1,
+      pageSize: 100,
+    })
+  }, [debouncedSearch, governorate, reload])
 
-  if (status === 'loading' || status === 'idle') {
+  if ((status === 'loading' || status === 'idle') && videos.length === 0) {
     return <LoadingState />
   }
 
-  if (status === 'error') {
+  if (status === 'error' && videos.length === 0) {
     return (
       <EmptyState
         icon="fa-triangle-exclamation"
         title="تعذر تحميل بيانات الفيديوهات"
-        description={error ?? 'تحقق من وجود videos.json وشغّل المنصة عبر Vite.'}
+        description={
+          error ?? 'تحقق من تشغيل mosques_backend وأن المسار /v1 يعمل.'
+        }
         action={
-          <Button onClick={() => void reload()}>
+          <Button
+            onClick={() =>
+              void reload({
+                search: debouncedSearch,
+                governorate,
+                pageSize: 100,
+              })
+            }
+          >
             <i className="fa-solid fa-rotate" aria-hidden />
             إعادة المحاولة
           </Button>
@@ -39,6 +59,8 @@ export function HomePage() {
       />
     )
   }
+
+  const total = meta?.total ?? videos.length
 
   return (
     <div className="page-stack">
@@ -48,8 +70,8 @@ export function HomePage() {
         governorate={governorate}
         onSearchChange={setSearch}
         onGovernorateChange={setGovernorate}
-        count={filtered.length}
-        total={videos.length}
+        count={videos.length}
+        total={total}
       />
       <section className="home-videos-section" aria-label="قائمة الفيديوهات">
         <div className="home-videos-head">
@@ -57,9 +79,18 @@ export function HomePage() {
             <i className="fa-solid fa-film" aria-hidden />
             فيديوهات التصوير الجوي للمساجد
           </h3>
-          <span className="home-videos-count">{filtered.length} نتيجة</span>
+          <span className="home-videos-count">
+            {status === 'loading' ? 'جاري التحديث…' : `${videos.length} نتيجة`}
+          </span>
         </div>
-        <VideoGrid videos={filtered} />
+        {videos.length === 0 ? (
+          <EmptyState
+            title="لا توجد فيديوهات"
+            description="لم يُربط أي فيديو بعد، أو لا توجد نتائج مطابقة للبحث."
+          />
+        ) : (
+          <VideoGrid videos={videos} />
+        )}
       </section>
     </div>
   )

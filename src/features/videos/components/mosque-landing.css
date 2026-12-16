@@ -1,0 +1,835 @@
+.mosque-landing {
+  --landing-pad: var(--space-4);
+  --landing-max: 1280px;
+  margin: calc(var(--space-4) * -1);
+  width: calc(100% + (var(--space-4) * 2));
+  min-height: calc(100% + (var(--space-4) * 2));
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+}
+
+@media (min-width: 768px) {
+  .mosque-landing {
+    margin: calc(var(--space-8) * -1);
+    width: calc(100% + (var(--space-8) * 2));
+    min-height: calc(100% + (var(--space-8) * 2));
+    --landing-pad: var(--space-6);
+  }
+}
+
+.mosque-landing-toast {
+  position: fixed;
+  inset-inline-end: max(16px, env(safe-area-inset-inline-end, 0px));
+  top: max(16px, env(safe-area-inset-top, 0px));
+  z-index: 90;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 12px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 14px 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow:
+    0 18px 40px color-mix(in srgb, var(--shadow) 55%, transparent),
+    0 1px 0 color-mix(in srgb, #fff 70%, transparent) inset;
+  color: var(--ink);
+  overflow: hidden;
+  animation: mosque-toast-in 0.28s ease-out;
+}
+
+.mosque-landing-toast.is-success {
+  border-color: color-mix(in srgb, var(--primary-btn) 28%, var(--line));
+}
+
+.mosque-landing-toast.is-error {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+}
+
+.mosque-landing-toast-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.mosque-landing-toast.is-success .mosque-landing-toast-icon {
+  background: var(--primary-soft);
+  color: var(--primary-btn);
+}
+
+.mosque-landing-toast.is-error .mosque-landing-toast-icon {
+  background: color-mix(in srgb, var(--danger) 12%, #fff);
+  color: var(--danger);
+}
+
+.mosque-landing-toast-copy {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.mosque-landing-toast-copy strong {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--primary);
+  line-height: 1.35;
+}
+
+.mosque-landing-toast.is-error .mosque-landing-toast-copy strong {
+  color: var(--danger);
+}
+
+.mosque-landing-toast-copy p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mute-strong);
+  line-height: 1.55;
+}
+
+.mosque-landing-toast-close {
+  border: 0;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--mute);
+  cursor: pointer;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+}
+
+.mosque-landing-toast-close:hover {
+  color: var(--ink);
+  background: var(--line2);
+}
+
+.mosque-landing-toast-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  transform-origin: right center;
+  animation: mosque-toast-progress 4.2s linear forwards;
+}
+
+.mosque-landing-toast.is-success .mosque-landing-toast-progress {
+  background: var(--primary-btn);
+}
+
+.mosque-landing-toast.is-error .mosque-landing-toast-progress {
+  background: var(--danger);
+}
+
+@keyframes mosque-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mosque-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.mosque-landing-hero {
+  position: relative;
+  isolation: isolate;
+  height: clamp(280px, 46vh, 420px);
+  min-height: 280px;
+  max-height: 46vh;
+  color: #f7faf8;
+  overflow: hidden;
+  background: #071612;
+}
+
+.mosque-landing-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.mosque-landing-hero-media .video-player {
+  height: 100%;
+  min-height: 100%;
+  aspect-ratio: auto;
+}
+
+.mosque-landing-hero-empty {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 65% 30%, color-mix(in srgb, var(--gold) 18%, transparent), transparent 40%),
+    linear-gradient(160deg, #123f36, #071612 70%);
+  color: color-mix(in srgb, var(--gold-light) 80%, #fff);
+  font-size: 48px;
+}
+
+.mosque-landing-hero-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(3, 14, 11, 0.97) 0%,
+      rgba(3, 14, 11, 0.9) 34%,
+      rgba(3, 14, 11, 0.48) 58%,
+      rgba(3, 14, 11, 0.12) 100%
+    ),
+    linear-gradient(180deg, rgba(3, 14, 11, 0.55) 0%, transparent 42%);
+}
+
+html[dir='rtl'] .mosque-landing-hero-veil {
+  background:
+    linear-gradient(
+      270deg,
+      rgba(3, 14, 11, 0.97) 0%,
+      rgba(3, 14, 11, 0.9) 34%,
+      rgba(3, 14, 11, 0.48) 58%,
+      rgba(3, 14, 11, 0.12) 100%
+    ),
+    linear-gradient(180deg, rgba(3, 14, 11, 0.55) 0%, transparent 42%);
+}
+
+.mosque-landing-hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-6) var(--landing-pad);
+  max-width: 560px;
+}
+
+.mosque-landing-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  margin-bottom: var(--space-5);
+  color: color-mix(in srgb, #fff 86%, transparent);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mosque-landing-back:hover {
+  color: #fff;
+}
+
+.mosque-landing-kicker {
+  margin: 0 0 var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: #ffe7a8;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(0, 0, 0, 0.35);
+}
+
+.mosque-landing-hero-content h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+  line-height: 1.25;
+  color: #fff;
+  max-width: 14ch;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.4);
+}
+
+.mosque-landing-lead {
+  margin: var(--space-3) 0 0;
+  max-width: 34rem;
+  color: color-mix(in srgb, #fff 88%, transparent);
+  font-size: 14px;
+  line-height: 1.7;
+  font-weight: 500;
+}
+
+.mosque-landing-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.btn-ghost-light {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.btn-ghost-light:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.mosque-landing-shell {
+  width: min(100%, var(--landing-max));
+  margin-inline: auto;
+  padding: var(--space-4) var(--landing-pad) var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.mosque-landing-split {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  align-items: stretch;
+}
+
+.mosque-landing-body {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--shadow) 40%, transparent);
+  min-width: 0;
+}
+
+.mosque-landing-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 1fr;
+}
+
+.mosque-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  border: 1px solid var(--line2);
+}
+
+.mosque-fact-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--primary-soft);
+  color: var(--primary-btn);
+  font-size: 14px;
+}
+
+.mosque-fact-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  opacity: 0.72;
+}
+
+.mosque-fact-value {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.mosque-fact-coords-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mosque-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--primary-btn);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mosque-copy-btn:hover {
+  background: var(--primary-soft);
+}
+
+.mosque-landing-edit-head {
+  margin-bottom: var(--space-4);
+}
+
+.mosque-landing-edit-head h2 {
+  margin: 0 0 4px;
+  color: var(--primary);
+  font-size: 17px;
+}
+
+.mosque-landing-edit-head p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.mosque-landing-edit .manage-edit-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.mosque-landing-edit .manage-edit-grid .field-span {
+  grid-column: 1 / -1;
+}
+
+.mosque-landing-edit .req {
+  color: var(--danger);
+}
+
+.mosque-landing-map-band {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-rows: auto 1fr;
+}
+
+.mosque-landing-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.mosque-landing-map-head h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: var(--primary);
+}
+
+.mosque-landing-map-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute-strong);
+}
+
+.mosque-landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.mosque-landing-map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.mosque-map-external {
+  flex-shrink: 0;
+}
+
+.mosque-expand-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: rgba(4, 14, 12, 0.94);
+  padding: max(var(--space-4), env(safe-area-inset-top, 0px))
+    max(var(--space-4), env(safe-area-inset-inline-end, 0px))
+    max(var(--space-4), env(safe-area-inset-bottom, 0px))
+    max(var(--space-4), env(safe-area-inset-inline-start, 0px));
+  gap: var(--space-4);
+}
+
+.mosque-expand-overlay-map {
+  background: #0b1612;
+}
+
+.mosque-expand-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: #f7faf8;
+}
+
+.mosque-expand-toolbar p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mosque-expand-video {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.mosque-expand-video .video-player {
+  width: min(100%, 1200px);
+  max-height: calc(100dvh - 96px);
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+}
+
+.mosque-expand-map {
+  min-height: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+}
+
+.mosque-expand-map .mosque-map,
+.mosque-landing-map-expanded {
+  width: 100%;
+  height: 100%;
+  min-height: calc(100dvh - 96px);
+}
+
+.mosque-landing-map-frame {
+  position: relative;
+  height: min(52vh, 420px);
+  min-height: 280px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow) 55%, transparent);
+}
+
+.mosque-map,
+.mosque-landing-map.mosque-map,
+.mosque-landing-map-frame .mosque-map {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  border: 0;
+  border-radius: 0;
+  z-index: 0;
+}
+
+.mosque-landing-map-frame .leaflet-container {
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  background: #1a2420;
+  /* Leaflet positioning breaks under document dir=rtl. */
+  direction: ltr;
+}
+
+.mosque-landing-map-frame .leaflet-tile-pane,
+.mosque-landing-map-frame .leaflet-overlay-pane,
+.mosque-landing-map-frame .leaflet-marker-pane {
+  direction: ltr;
+}
+
+.mosque-landing-map-empty {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  gap: var(--space-2);
+  text-align: center;
+  color: var(--mute);
+}
+
+.mosque-landing-map-empty i {
+  font-size: 28px;
+  color: var(--primary-btn);
+}
+
+.mosque-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+.mosque-map-pin {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--primary-btn);
+  color: #fff;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary-btn) 40%, transparent);
+  border: 3px solid #fff;
+  font-size: 15px;
+}
+
+.mosque-map-popup-wrap.leaflet-popup {
+  direction: rtl;
+}
+
+.mosque-map-popup-wrap .leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  box-shadow:
+    0 18px 40px rgba(8, 28, 24, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.65) inset;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, #d7e0db);
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+}
+
+.mosque-map-popup-wrap .leaflet-popup-content {
+  margin: 0;
+  min-width: 280px;
+  max-width: 340px;
+  width: 300px;
+  font-family: var(--font-body);
+}
+
+.mosque-map-popup-wrap .leaflet-popup-tip-container {
+  margin-top: -1px;
+}
+
+.mosque-map-popup-wrap .leaflet-popup-tip {
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(8, 28, 24, 0.12);
+}
+
+/* Close control sits on the start side in RTL. */
+.mosque-map-popup-wrap .leaflet-popup-close-button {
+  inset-inline-start: 8px;
+  inset-inline-end: auto;
+  top: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: #6e7a75 !important;
+  font: 18px/1 var(--font-body) !important;
+  background: color-mix(in srgb, #fff 70%, #e8f5ef);
+  border: 1px solid #d7e0db;
+  padding: 0 !important;
+}
+
+.mosque-map-popup-wrap .leaflet-popup-close-button:hover {
+  color: var(--primary) !important;
+  background: #e8f5ef;
+}
+
+.mosque-map-popup {
+  color: #1e2939;
+  font-family: var(--font-body);
+  text-align: right;
+}
+
+.mosque-map-popup-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  /* Extra room on the right (RTL start) so the close button never overlaps text. */
+  padding-inline-start: 48px;
+  padding-inline-end: 18px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--primary-soft) 88%, #fff), #fff 70%);
+  border-bottom: 1px solid #e4ebe7;
+}
+
+.mosque-map-popup-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-btn);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--primary-btn) 28%, transparent);
+}
+
+.mosque-map-popup-head-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.mosque-map-popup-kicker {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+}
+
+.mosque-map-popup-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.35;
+}
+
+.mosque-map-popup-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.mosque-map-popup-badge.is-ready {
+  color: #0b735d;
+  background: #e8f5ef;
+  border: 1px solid color-mix(in srgb, #0b735d 22%, transparent);
+}
+
+.mosque-map-popup-badge.is-pending {
+  color: #8a6a1f;
+  background: #f5efe0;
+  border: 1px solid color-mix(in srgb, #a18841 28%, transparent);
+}
+
+.mosque-map-popup-body {
+  padding: 6px 20px 8px;
+}
+
+.mosque-map-popup-footer {
+  padding: 0 16px 16px;
+}
+
+.mosque-map-popup-row {
+  display: grid;
+  gap: 3px;
+  padding: 10px 0;
+  border-top: 1px solid #eef3f0;
+}
+
+.mosque-map-popup-row:first-child {
+  border-top: 0;
+}
+
+.mosque-map-popup-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5f6f69;
+}
+
+.mosque-map-popup-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e2939;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.mosque-map-popup-value.is-mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  unicode-bidi: isolate;
+}
+
+.mosque-map-popup-maps {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--primary-btn);
+  color: #fff !important;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--primary-btn) 70%, #000);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--primary-btn) 28%, transparent);
+}
+
+.mosque-map-popup-maps:hover {
+  filter: brightness(1.05);
+}
+
+.mosque-map-popup-maps i {
+  font-size: 13px;
+}
+
+@media (min-width: 768px) {
+  .mosque-landing-edit .manage-edit-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mosque-landing-hero-content {
+    padding: var(--space-8) var(--landing-pad);
+  }
+}
+
+@media (min-width: 1024px) {
+  .mosque-landing-split {
+    grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.4fr);
+    gap: var(--space-4);
+    align-items: stretch;
+  }
+
+  .mosque-landing-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .mosque-landing-facts {
+    flex: 1;
+  }
+
+  .mosque-landing-map-band {
+    height: 100%;
+  }
+
+  .mosque-landing-map-frame {
+    height: 100%;
+    min-height: 420px;
+  }
+
+  .mosque-landing-map-frame .mosque-map {
+    min-height: 420px;
+  }
+}

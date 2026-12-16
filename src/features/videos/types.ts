@@ -1,16 +1,34 @@
 export type VideoType = 'mp4' | 'youtube' | 'vimeo' | 'hls' | 'iframe'
 
+/** Mosque video card used across home / reports / manage. */
 export interface VideoRecord {
   id: string
-  storyId: string
+  objectId: number
   name: string
   governorate: string
+  address: string
   date: string
   mapUrl: string
   videoUrl: string
   videoType: VideoType
-  storyUrl: string
-  isLocal?: boolean
+  longitude: number | null
+  latitude: number | null
+  hasVideo: boolean
+}
+
+export interface GovernorateCount {
+  name: string
+  count: number
+}
+
+export interface MosquesListMeta {
+  total: number
+  page: number
+  pageSize: number
+  source?: string
+  q?: string | null
+  governorate?: string | null
+  hasVideo?: boolean | null
 }
 
 export interface VideoFilters {

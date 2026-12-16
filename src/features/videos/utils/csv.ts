@@ -1,14 +1,16 @@
 import type { VideoRecord } from '../types'
 
 export function videosToCsv(videos: VideoRecord[]): string {
-  const header = 'اسم المسجد,المحافظة,تاريخ التصوير,رابط الموقع,رابط خريطة القصة'
+  const header =
+    'اسم المسجد,المحافظة,العنوان,رابط الموقع,رابط الفيديو,معرف الطبقة'
   const rows = videos.map((row) =>
     [
       row.name,
       row.governorate,
-      row.date,
+      row.address,
       row.mapUrl,
-      row.storyUrl,
+      row.videoUrl,
+      row.objectId,
     ]
       .map((cell) => `"${String(cell ?? '').replaceAll('"', '""')}"`)
       .join(','),

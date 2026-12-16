@@ -17,7 +17,7 @@
   --shadow: #14533d22;
   --radius: 16px;
   --radius-sm: 12px;
-  --font-body: 'Amiri', 'Traditional Arabic', 'Scheherazade New', 'Times New Roman', serif;
+  --font-body: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   --font-display: 'Amiri', 'Traditional Arabic', serif;
   --space-1: 4px;
   --space-2: 8px;
@@ -26,6 +26,7 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --content-max: 1120px;
   color-scheme: light;
 }
 

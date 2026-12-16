@@ -7,49 +7,65 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useAuth } from '@/app/providers/AuthProvider'
 import {
-  loadDeletedIds,
-  loadExtraVideos,
-  mergeCatalogWithExtras,
-  saveDeletedIds,
-  saveExtraVideos,
-} from '@/features/videos/services/localVideosStorage'
-import { fetchVideoCatalog } from '@/features/videos/services/videosApi'
-import type { AsyncStatus, VideoRecord } from '@/features/videos/types'
+  getMosqueIndexStats,
+  listGovernorates,
+  searchMosques,
+} from '@/features/videos/services/mosquesApi'
+import type {
+  AsyncStatus,
+  GovernorateCount,
+  MosquesListMeta,
+  VideoRecord,
+  VideoStats,
+} from '@/features/videos/types'
 import { computeVideoStats } from '@/features/videos/utils/stats'
 
-export interface AddVideosResult {
-  added: number
-  skipped: number
+interface ReloadOptions {
+  search?: string
+  governorate?: string
+  page?: number
+  pageSize?: number
 }
 
 interface VideosContextValue {
   videos: VideoRecord[]
   status: AsyncStatus
   error: string | null
-  stats: ReturnType<typeof computeVideoStats>
-  reload: () => Promise<void>
-  addVideo: (video: VideoRecord) => void
-  addVideos: (incoming: VideoRecord[]) => AddVideosResult
-  updateVideo: (video: VideoRecord) => void
-  deleteVideo: (id: string) => void
+  meta: MosquesListMeta | null
+  governorates: GovernorateCount[]
+  stats: VideoStats
+  reload: (opts?: ReloadOptions) => Promise<void>
 }
 
 const VideosContext = createContext<VideosContextValue | null>(null)
 
 export function VideosProvider({ children }: { children: ReactNode }) {
-  const [catalog, setCatalog] = useState<VideoRecord[]>([])
-  const [extras, setExtras] = useState<VideoRecord[]>(() => loadExtraVideos())
-  const [deletedIds, setDeletedIds] = useState<string[]>(() => loadDeletedIds())
+  const { isAuthenticated, loading: authLoading } = useAuth()
+  const [videos, setVideos] = useState<VideoRecord[]>([])
+  const [meta, setMeta] = useState<MosquesListMeta | null>(null)
+  const [governorates, setGovernorates] = useState<GovernorateCount[]>([])
+  const [indexStats, setIndexStats] = useState<{
+    withVideo: number
+    total: number
+  } | null>(null)
   const [status, setStatus] = useState<AsyncStatus>('idle')
   const [error, setError] = useState<string | null>(null)
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (opts?: ReloadOptions) => {
     setStatus('loading')
     setError(null)
     try {
-      const data = await fetchVideoCatalog()
-      setCatalog(data)
+      const result = await searchMosques({
+        q: opts?.search,
+        governorate: opts?.governorate,
+        hasVideo: true,
+        page: opts?.page ?? 1,
+        pageSize: opts?.pageSize ?? 100,
+      })
+      setVideos(result.items.filter((v) => Boolean(v.videoUrl)))
+      setMeta(result.meta)
       setStatus('success')
     } catch (err) {
       if ((err as Error).name === 'AbortError') return
@@ -57,123 +73,60 @@ export function VideosProvider({ children }: { children: ReactNode }) {
       setError(
         err instanceof Error
           ? err.message
-          : 'تعذر تحميل بيانات الفيديوهات',
+          : 'تعذر تحميل فيديوهات المساجد من الخادم',
       )
     }
   }, [])
 
   useEffect(() => {
+    if (authLoading || !isAuthenticated) {
+      setVideos([])
+      setMeta(null)
+      setGovernorates([])
+      setIndexStats(null)
+      setStatus('idle')
+      setError(null)
+      return
+    }
     void reload()
-  }, [reload])
+    void listGovernorates()
+      .then(setGovernorates)
+      .catch(() => setGovernorates([]))
+    void getMosqueIndexStats()
+      .then((s) => setIndexStats({ withVideo: s.withVideo, total: s.total }))
+      .catch(() => setIndexStats(null))
+  }, [reload, isAuthenticated, authLoading])
 
-  const videos = useMemo(
-    () => mergeCatalogWithExtras(catalog, extras, deletedIds),
-    [catalog, extras, deletedIds],
-  )
+  const pageStats = useMemo(() => computeVideoStats(videos), [videos])
 
-  const stats = useMemo(() => computeVideoStats(videos), [videos])
-
-  const addVideo = useCallback((video: VideoRecord) => {
-    setDeletedIds((prev) => {
-      if (!prev.includes(video.id)) return prev
-      const next = prev.filter((id) => id !== video.id)
-      saveDeletedIds(next)
-      return next
-    })
-    setExtras((prev) => {
-      const next = [video, ...prev.filter((v) => v.id !== video.id)]
-      saveExtraVideos(next)
-      return next
-    })
-  }, [])
-
-  const addVideos = useCallback(
-    (incoming: VideoRecord[]): AddVideosResult => {
-      const existingIds = new Set([
-        ...catalog.map((v) => v.id),
-        ...extras.map((v) => v.id),
-      ])
-      for (const id of deletedIds) existingIds.delete(id)
-
-      const fresh: VideoRecord[] = []
-      let skipped = 0
-      for (const video of incoming) {
-        if (existingIds.has(video.id) && !deletedIds.includes(video.id)) {
-          skipped += 1
-          continue
-        }
-        existingIds.add(video.id)
-        fresh.push({ ...video, isLocal: true })
+  const stats = useMemo((): VideoStats => {
+    if (indexStats) {
+      return {
+        totalVideos: indexStats.withVideo,
+        uniqueMosques: indexStats.withVideo,
+        uniqueGovernorates:
+          governorates.filter((g) => g.count > 0).length ||
+          pageStats.uniqueGovernorates,
       }
-      if (fresh.length > 0) {
-        const restoreIds = new Set(fresh.map((v) => v.id))
-        setDeletedIds((prev) => {
-          const next = prev.filter((id) => !restoreIds.has(id))
-          if (next.length !== prev.length) saveDeletedIds(next)
-          return next
-        })
-        setExtras((prev) => {
-          const without = prev.filter((v) => !restoreIds.has(v.id))
-          const next = [...fresh, ...without]
-          saveExtraVideos(next)
-          return next
-        })
-      }
-      return { added: fresh.length, skipped }
-    },
-    [catalog, extras, deletedIds],
-  )
-
-  const updateVideo = useCallback((video: VideoRecord) => {
-    setExtras((prev) => {
-      const idx = prev.findIndex((v) => v.id === video.id)
-      const next =
-        idx >= 0
-          ? prev.map((v) => (v.id === video.id ? { ...video, isLocal: true } : v))
-          : [{ ...video, isLocal: true }, ...prev]
-      saveExtraVideos(next)
-      return next
-    })
-  }, [])
-
-  const deleteVideo = useCallback((id: string) => {
-    setCatalog((prev) => prev.filter((v) => v.id !== id))
-    setExtras((prev) => {
-      const next = prev.filter((v) => v.id !== id)
-      saveExtraVideos(next)
-      return next
-    })
-    setDeletedIds((prev) => {
-      if (prev.includes(id)) return prev
-      const next = [...prev, id]
-      saveDeletedIds(next)
-      return next
-    })
-  }, [])
+    }
+    return {
+      ...pageStats,
+      totalVideos: meta?.total ?? pageStats.totalVideos,
+      uniqueMosques: meta?.total ?? pageStats.uniqueMosques,
+    }
+  }, [indexStats, governorates, pageStats, meta])
 
   const value = useMemo(
     () => ({
       videos,
       status,
       error,
+      meta,
+      governorates,
       stats,
       reload,
-      addVideo,
-      addVideos,
-      updateVideo,
-      deleteVideo,
     }),
-    [
-      videos,
-      status,
-      error,
-      stats,
-      reload,
-      addVideo,
-      addVideos,
-      updateVideo,
-      deleteVideo,
-    ],
+    [videos, status, error, meta, governorates, stats, reload],
   )
 
   return (

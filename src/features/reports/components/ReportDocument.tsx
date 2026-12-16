@@ -89,16 +89,15 @@ export function ReportDocument({
               <th scope="col">م</th>
               <th scope="col">اسم المسجد وملحقاته</th>
               <th scope="col">المحافظة</th>
-              <th scope="col">تاريخ التصوير</th>
+              <th scope="col">العنوان</th>
               <th scope="col">الموقع الجغرافي</th>
-              <th scope="col">خريطة القصة</th>
               <th scope="col">الفيديو</th>
             </tr>
           </thead>
           <tbody>
             {videos.length === 0 ? (
               <tr>
-                <td colSpan={7} className="empty-cell">
+                <td colSpan={6} className="empty-cell">
                   لا توجد بيانات مطابقة لخيارات الاستعلام الحالية
                 </td>
               </tr>
@@ -106,9 +105,6 @@ export function ReportDocument({
               videos.map((item, index) => {
                 const mapHref = isSpecified(item.mapUrl)
                   ? toSafeHref(item.mapUrl)
-                  : null
-                const storyHref = isSpecified(item.storyUrl)
-                  ? toSafeHref(item.storyUrl)
                   : null
                 const videoHref = isSpecified(item.videoUrl)
                   ? toSafeHref(item.videoUrl)
@@ -123,7 +119,9 @@ export function ReportDocument({
                     <td>
                       <span className="reports-gov-chip">{item.governorate}</span>
                     </td>
-                    <td className="reports-date">{item.date}</td>
+                    <td className="reports-date">
+                      {item.address || APP_CONFIG.unspecified}
+                    </td>
                     <td>
                       {mapHref ? (
                         <a
@@ -134,21 +132,6 @@ export function ReportDocument({
                         >
                           <i className="fa-solid fa-location-dot" aria-hidden />
                           فتح الخريطة
-                        </a>
-                      ) : (
-                        <span className="muted">{APP_CONFIG.unspecified}</span>
-                      )}
-                    </td>
-                    <td>
-                      {storyHref ? (
-                        <a
-                          className="reports-link"
-                          href={storyHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <i className="fa-solid fa-book-open" aria-hidden />
-                          StoryMap
                         </a>
                       ) : (
                         <span className="muted">{APP_CONFIG.unspecified}</span>

@@ -1,4 +1,4 @@
-import { GOVERNORATES } from '@/constants/governorates'
+import { GovernorateSelect } from '@/components/ui/GovernorateSelect'
 
 interface HomeFiltersProps {
   search: string
@@ -62,18 +62,12 @@ export function HomeFilters({
         <label className="filter-field filter-gov">
           <span className="filter-label">المحافظة</span>
           <span className="select-wrap">
-            <select
+            <GovernorateSelect
               value={governorate}
-              onChange={(e) => onGovernorateChange(e.target.value)}
+              onChange={onGovernorateChange}
+              emptyLabel="كل المحافظات"
               aria-label="فلتر حسب المحافظة"
-            >
-              <option value="">كل المحافظات</option>
-              {GOVERNORATES.map((gov) => (
-                <option key={gov} value={gov}>
-                  {gov}
-                </option>
-              ))}
-            </select>
+            />
             <i className="fa-solid fa-chevron-down" aria-hidden />
           </span>
         </label>
