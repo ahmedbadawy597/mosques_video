@@ -1,62 +1,95 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { APP_CONFIG } from '@/config/app'
 import { Button } from '@/components/ui/Button'
+import './modal.css'
 
 interface ModalProps {
   open: boolean
   title: string
-  message: string
+  message?: string
   onClose: () => void
+  children?: ReactNode
+  /** Wider panel for forms / detail views. */
+  wide?: boolean
+  subtitle?: string
 }
 
-export function Modal({ open, title, message, onClose }: ModalProps) {
+export function Modal({
+  open,
+  title,
+  message,
+  onClose,
+  children,
+  wide = false,
+  subtitle,
+}: ModalProps) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
   }, [open, onClose])
 
   if (!open) return null
 
   return (
     <div
-      className="modal-backdrop"
+      className="app-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="app-modal-title"
       onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.5)',
-        zIndex: 50,
-        display: 'grid',
-        placeItems: 'center',
-        padding: 16,
-      }}
     >
       <div
-        className="surface-card"
+        className={`app-modal ${wide ? 'is-wide' : ''} ${children ? 'has-body' : ''}`}
         onClick={(e) => e.stopPropagation()}
-        style={{ width: 'min(420px, 100%)', padding: 24, textAlign: 'center' }}
       >
-        <img
-          src={APP_CONFIG.logoUrl}
-          alt=""
-          width={56}
-          height={56}
-          style={{ margin: '0 auto 12px', objectFit: 'contain' }}
-        />
-        <h3 id="app-modal-title" style={{ margin: '0 0 8px', color: 'var(--primary)' }}>
-          {title}
-        </h3>
-        <p style={{ margin: '0 0 20px', color: 'var(--mute)', fontSize: 14 }}>{message}</p>
-        <Button onClick={onClose} style={{ width: '100%' }}>
-          موافق
-        </Button>
+        {children ? (
+          <>
+            <header className="app-modal-header">
+              <div className="app-modal-heading">
+                <span className="app-modal-mark" aria-hidden>
+                  <img src={APP_CONFIG.logoUrl} alt="" width={28} height={28} />
+                </span>
+                <div>
+                  <h3 id="app-modal-title">{title}</h3>
+                  {subtitle ? <p>{subtitle}</p> : null}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="app-modal-close"
+                onClick={onClose}
+                aria-label="إغلاق"
+              >
+                <i className="fa-solid fa-xmark" aria-hidden />
+              </button>
+            </header>
+            <div className="app-modal-body">{children}</div>
+          </>
+        ) : (
+          <div className="app-modal-simple">
+            <img
+              src={APP_CONFIG.logoUrl}
+              alt=""
+              width={56}
+              height={56}
+              className="app-modal-logo"
+            />
+            <h3 id="app-modal-title">{title}</h3>
+            {message ? <p>{message}</p> : null}
+            <Button onClick={onClose} className="app-modal-ok">
+              موافق
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )

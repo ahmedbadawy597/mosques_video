@@ -2,6 +2,9 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, useRoutes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { LoadingState } from '@/components/common/LoadingState'
+import { Permission } from '@/lib/auth/permissions'
+import { AssistantRoute } from './AssistantRoute'
+import { PermissionRoute } from './PermissionRoute'
 import { ProtectedRoute } from './ProtectedRoute'
 
 const HomePage = lazy(() =>
@@ -22,6 +25,12 @@ const ReportsPage = lazy(() =>
 )
 const LoginPage = lazy(() =>
   import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const AdminUsersPage = lazy(() =>
+  import('@/pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })),
+)
+const AuditLogsPage = lazy(() =>
+  import('@/pages/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })),
 )
 
 function SuspensePage({ children }: { children: ReactNode }) {
@@ -65,17 +74,21 @@ export function AppRouter() {
         {
           path: 'manage',
           element: (
-            <SuspensePage>
-              <ManageMosquesPage />
-            </SuspensePage>
+            <AssistantRoute>
+              <SuspensePage>
+                <ManageMosquesPage />
+              </SuspensePage>
+            </AssistantRoute>
           ),
         },
         {
           path: 'manage/mosques/:objectId',
           element: (
-            <SuspensePage>
-              <MosqueLandingPage />
-            </SuspensePage>
+            <AssistantRoute>
+              <SuspensePage>
+                <MosqueLandingPage />
+              </SuspensePage>
+            </AssistantRoute>
           ),
         },
         {
@@ -84,6 +97,26 @@ export function AppRouter() {
             <SuspensePage>
               <ReportsPage />
             </SuspensePage>
+          ),
+        },
+        {
+          path: 'admin/users',
+          element: (
+            <PermissionRoute permission={Permission.USERS_MANAGE}>
+              <SuspensePage>
+                <AdminUsersPage />
+              </SuspensePage>
+            </PermissionRoute>
+          ),
+        },
+        {
+          path: 'admin/audit-logs',
+          element: (
+            <PermissionRoute permission={Permission.AUDIT_VIEW}>
+              <SuspensePage>
+                <AuditLogsPage />
+              </SuspensePage>
+            </PermissionRoute>
           ),
         },
         { path: '*', element: <Navigate to="/" replace /> },

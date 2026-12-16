@@ -5,54 +5,66 @@ const CARDS = [
   {
     key: 'videos',
     label: 'إجمالي الفيديوهات',
+    sub: 'فيديوهات مرتبطة بالمساجد',
     icon: 'fa-video',
-    tone: 'mint',
+    tone: 'resolved' as const,
     getValue: (s: VideoStats) => String(s.totalVideos),
   },
   {
     key: 'govs',
     label: 'المحافظات المغطاة',
+    sub: 'نطاق التغطية الحالي',
     icon: 'fa-map-location-dot',
-    tone: 'mint',
+    tone: 'brand' as const,
     getValue: (s: VideoStats) => String(s.uniqueGovernorates),
   },
   {
     key: 'mosques',
     label: 'المساجد الموثقة',
+    sub: 'مساجد لها فيديو مسجّل',
     icon: 'fa-mosque',
-    tone: 'gold',
+    tone: 'gold' as const,
     getValue: (s: VideoStats) => String(s.uniqueMosques),
   },
-] as const
+]
 
 export function StatsCards({ stats }: { stats: VideoStats }) {
   return (
-    <div className="stats-grid">
+    <section className="stats" aria-label="مؤشرات المنصة">
       {CARDS.map((card) => (
-        <article key={card.key} className={`stats-card surface-card tone-${card.tone}`}>
-          <div className="stats-copy">
-            <p className="stats-label">{card.label}</p>
-            <strong className="stats-value">{card.getValue(stats)}</strong>
+        <article key={card.key} className={`stat tone-${card.tone}`}>
+          <span className="stat-accent" aria-hidden />
+          <span className="stat-glow" aria-hidden />
+          <div className="stat-top">
+            <div className="stat-copy">
+              <p className="stat-label">{card.label}</p>
+              <p className="stat-value">{card.getValue(stats)}</p>
+            </div>
+            <span className="stat-icon" aria-hidden>
+              <i className={`fa-solid ${card.icon}`} />
+            </span>
           </div>
-          <div className={`stats-icon ${card.tone}`} aria-hidden>
-            <i className={`fa-solid ${card.icon}`} />
-          </div>
+          <p className="stat-sub">{card.sub}</p>
         </article>
       ))}
 
-      <article className="stats-card surface-card stats-status" aria-live="polite">
-        <div className="stats-copy">
-          <p className="stats-label">حالة النظام</p>
-          <strong className="status-ok">
-            <span className="status-dot" aria-hidden />
-            متصل وجاهز
-          </strong>
-          <span className="status-meta">المنصة تعمل بشكل طبيعي</span>
+      <article className="stat tone-study" aria-live="polite">
+        <span className="stat-accent" aria-hidden />
+        <span className="stat-glow" aria-hidden />
+        <div className="stat-top">
+          <div className="stat-copy">
+            <p className="stat-label">حالة النظام</p>
+            <p className="stat-value status-live">
+              <span className="status-dot" aria-hidden />
+              متصل
+            </p>
+          </div>
+          <span className="stat-icon" aria-hidden>
+            <i className="fa-solid fa-signal" />
+          </span>
         </div>
-        <div className="stats-icon status" aria-hidden>
-          <i className="fa-solid fa-signal" />
-        </div>
+        <p className="stat-sub">المنصة تعمل بشكل طبيعي</p>
       </article>
-    </div>
+    </section>
   )
 }

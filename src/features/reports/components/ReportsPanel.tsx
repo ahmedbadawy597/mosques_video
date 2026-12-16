@@ -1,15 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/Button'
 import { VideoPlayer } from '@/components/media/VideoPlayer'
 import { GovernorateSelect } from '@/components/ui/GovernorateSelect'
 import { LoadingState } from '@/components/common/LoadingState'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { searchMosques } from '@/features/videos/services/mosquesApi'
+import {
+  resolvePlayableVideoUrl,
+  searchMosques,
+} from '@/features/videos/services/mosquesApi'
 import type { VideoRecord } from '@/features/videos/types'
 import { downloadCsv, videosToCsv } from '@/features/videos/utils/csv'
 import { computeVideoStats } from '@/features/videos/utils/stats'
+import { toSafeHref } from '@/utils/safeUrl'
+import { downloadReportPdf } from '../utils/exportReportPdf'
 import { ReportDocument } from './ReportDocument'
 import '../styles/reports.css'
+
+/** Max signed-URL lifetime accepted by the API — keeps PDF links usable for a day. */
+const PRINT_VIDEO_EXPIRES_IN = 86400
 
 const PAGE_SIZE = 100
 
@@ -25,12 +34,12 @@ function formatArabicDate(date = new Date()): string {
   }
 }
 
-function stampFilename(prefix: string): string {
+function stampFilename(prefix: string, ext: string): string {
   const d = new Date()
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
-  return `${prefix}_${y}-${m}-${day}.csv`
+  return `${prefix}_${y}-${m}-${day}.${ext}`
 }
 
 async function fetchAllWithVideo(params: {
@@ -76,6 +85,10 @@ export function ReportsPanel() {
   const [error, setError] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [playingVideo, setPlayingVideo] = useState<VideoRecord | null>(null)
+  const [printVideoHrefs, setPrintVideoHrefs] = useState<Record<string, string>>(
+    {},
+  )
+  const [printBusy, setPrintBusy] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -119,14 +132,69 @@ export function ReportsPanel() {
   const onExport = () => {
     if (!canExport) return
     downloadCsv(
-      stampFilename('awqaf_mosques_aerial_report'),
+      stampFilename('awqaf_mosques_aerial_report', 'csv'),
       videosToCsv(rows),
     )
   }
 
-  const onPrint = () => {
-    if (!canExport) return
-    window.print()
+  const preparePrintVideoLinks = async () => {
+    const entries = await Promise.all(
+      rows.map(async (row) => {
+        try {
+          const playable = await resolvePlayableVideoUrl(
+            row.videoUrl,
+            PRINT_VIDEO_EXPIRES_IN,
+          )
+          const href = toSafeHref(playable) || toSafeHref(row.videoUrl)
+          return href ? ([row.id, href] as const) : null
+        } catch {
+          const href = toSafeHref(row.videoUrl)
+          return href ? ([row.id, href] as const) : null
+        }
+      }),
+    )
+    const hrefs = Object.fromEntries(
+      entries.filter(Boolean) as Array<[string, string]>,
+    )
+    flushSync(() => {
+      setPrintVideoHrefs(hrefs)
+    })
+    return hrefs
+  }
+
+  const onPrint = async () => {
+    if (!canExport || printBusy) return
+    setPrintBusy(true)
+    try {
+      await preparePrintVideoLinks()
+      window.print()
+    } finally {
+      setPrintBusy(false)
+    }
+  }
+
+  /** Downloads a real PDF with clickable «فتح الفيديو» links in each row. */
+  const onExportPdf = async () => {
+    if (!canExport || printBusy) return
+    setPrintBusy(true)
+    setError(null)
+    try {
+      const hrefs = await preparePrintVideoLinks()
+      await downloadReportPdf({
+        filename: stampFilename('awqaf_mosques_aerial_report', 'pdf'),
+        videos: rows,
+        stats,
+        generatedAt,
+        filterSummary,
+        videoHrefs: hrefs,
+      })
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'تعذر تصدير ملف PDF',
+      )
+    } finally {
+      setPrintBusy(false)
+    }
   }
 
   const onResetFilters = () => {
@@ -180,82 +248,99 @@ export function ReportsPanel() {
         </div>
 
         <div className="reports-filters">
-          <div className="field">
-            <label htmlFor="report-search">بحث باسم المسجد</label>
-            <input
-              id="report-search"
-              className="input"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="اكتب جزءاً من اسم المسجد…"
-              autoComplete="off"
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="report-gov">المحافظة</label>
-            <GovernorateSelect
-              id="report-gov"
-              value={governorate}
-              onChange={setGovernorate}
-              emptyLabel="جميع المحافظات"
-            />
-          </div>
-          <div className="field reports-scope-field">
-            <label htmlFor="report-scope">نطاق التقرير</label>
-            <div id="report-scope" className="reports-scope-pill">
-              <i className="fa-solid fa-film" aria-hidden />
-              مساجد لها فيديو فقط
+          <div className="reports-filter-row">
+            <div className="reports-field">
+              <label htmlFor="report-search">بحث باسم المسجد</label>
+              <input
+                id="report-search"
+                className="input"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="اكتب جزءاً من اسم المسجد…"
+                autoComplete="off"
+              />
             </div>
-          </div>
-          <div className="reports-filter-reset">
-            <Button
-              type="button"
-              variant="muted"
-              onClick={onResetFilters}
-              disabled={!hasActiveFilters || loading}
-            >
-              <i className="fa-solid fa-rotate-left" aria-hidden />
-              إعادة ضبط
-            </Button>
+            <div className="reports-field">
+              <label htmlFor="report-gov">المحافظة</label>
+              <GovernorateSelect
+                id="report-gov"
+                value={governorate}
+                onChange={setGovernorate}
+                emptyLabel="جميع المحافظات"
+              />
+            </div>
+            <div className="reports-field reports-scope-field">
+              <label htmlFor="report-scope">نطاق التقرير</label>
+              <div id="report-scope" className="reports-scope-pill">
+                <i className="fa-solid fa-film" aria-hidden />
+                مساجد لها فيديو فقط
+              </div>
+            </div>
+            <div className="reports-filter-actions">
+              <Button
+                type="button"
+                variant="muted"
+                onClick={onResetFilters}
+                disabled={!hasActiveFilters || loading}
+              >
+                <i className="fa-solid fa-rotate-left" aria-hidden />
+                إعادة ضبط
+              </Button>
+            </div>
           </div>
         </div>
 
         <div className="reports-actions" role="group" aria-label="إجراءات التقرير">
-          <Button
-            type="button"
-            variant="gold"
-            className="reports-action-btn"
-            onClick={() => setPreviewOpen(true)}
-            disabled={!canExport}
-            title={isEmpty ? 'لا توجد نتائج للمعاينة' : undefined}
-          >
-            <i className="fa-solid fa-eye" aria-hidden />
-            معاينة التقرير
-          </Button>
-          <Button
-            type="button"
-            variant="soft"
-            className="reports-action-btn"
-            onClick={onPrint}
-            disabled={!canExport}
-            title={isEmpty ? 'لا توجد نتائج للطباعة' : undefined}
-          >
-            <i className="fa-solid fa-print" aria-hidden />
-            طباعة التقرير
-          </Button>
-          <Button
-            type="button"
-            className="reports-action-btn"
-            onClick={onExport}
-            disabled={!canExport}
-            title={isEmpty ? 'لا توجد نتائج للتصدير' : undefined}
-          >
-            <i className="fa-solid fa-file-csv" aria-hidden />
-            تصدير CSV
-            {!loading && !isEmpty ? (
-              <span className="reports-action-count">{rows.length}</span>
-            ) : null}
-          </Button>
+          <p className="reports-actions-label">إجراءات التقرير</p>
+          <div className="reports-actions-grid">
+            <Button
+              type="button"
+              variant="gold"
+              className="reports-action-btn"
+              onClick={() => setPreviewOpen(true)}
+              disabled={!canExport}
+              title={isEmpty ? 'لا توجد نتائج للمعاينة' : undefined}
+            >
+              <i className="fa-solid fa-eye" aria-hidden />
+              معاينة التقرير
+            </Button>
+            <Button
+              type="button"
+              variant="soft"
+              className="reports-action-btn"
+              onClick={() => void onPrint()}
+              disabled={!canExport || printBusy}
+              title={isEmpty ? 'لا توجد نتائج للطباعة' : undefined}
+            >
+              <i className="fa-solid fa-print" aria-hidden />
+              {printBusy ? 'جاري التجهيز…' : 'طباعة التقرير'}
+            </Button>
+            <Button
+              type="button"
+              className="reports-action-btn"
+              onClick={() => void onExportPdf()}
+              disabled={!canExport || printBusy}
+              title={
+                isEmpty ? 'لا توجد نتائج للتصدير' : 'تحميل ملف PDF مباشرة'
+              }
+            >
+              <i className="fa-solid fa-file-pdf" aria-hidden />
+              {printBusy ? 'جاري تحميل PDF…' : 'تصدير PDF'}
+            </Button>
+            <Button
+              type="button"
+              className="reports-action-btn"
+              onClick={onExport}
+              disabled={!canExport}
+              title={isEmpty ? 'لا توجد نتائج للتصدير' : undefined}
+            >
+              <i className="fa-solid fa-file-csv" aria-hidden />
+              تصدير CSV
+              {!loading && !isEmpty ? (
+                <span className="reports-action-count">{rows.length}</span>
+              ) : null}
+            </Button>
+          </div>
         </div>
 
         {error ? (
@@ -286,6 +371,7 @@ export function ReportsPanel() {
             generatedAt={generatedAt}
             filterSummary={filterSummary}
             onOpenVideo={setPlayingVideo}
+            printVideoHrefs={printVideoHrefs}
           />
         </div>
       )}
@@ -304,17 +390,31 @@ export function ReportsPanel() {
           >
             <header className="report-preview-bar no-print">
               <div>
-                <p className="reports-kicker">معاينة قبل الطباعة</p>
+                <p className="reports-kicker">معاينة قبل الطباعة / التصدير</p>
                 <h3 id="report-preview-title">معاينة التقرير الرسمي</h3>
               </div>
               <div className="report-preview-bar-actions">
-                <Button type="button" variant="soft" onClick={onPrint}>
+                <Button
+                  type="button"
+                  variant="soft"
+                  onClick={() => void onPrint()}
+                  disabled={printBusy}
+                >
                   <i className="fa-solid fa-print" aria-hidden />
-                  طباعة
+                  {printBusy ? 'جاري التجهيز…' : 'طباعة'}
                 </Button>
-                <Button type="button" onClick={onExport}>
+                <Button
+                  type="button"
+                  onClick={() => void onExportPdf()}
+                  disabled={printBusy}
+                  title="تحميل ملف PDF مباشرة"
+                >
+                  <i className="fa-solid fa-file-pdf" aria-hidden />
+                  {printBusy ? 'جاري تحميل PDF…' : 'تصدير PDF'}
+                </Button>
+                <Button type="button" variant="soft" onClick={onExport}>
                   <i className="fa-solid fa-file-csv" aria-hidden />
-                  تصدير
+                  تصدير CSV
                 </Button>
                 <Button
                   type="button"
@@ -337,6 +437,7 @@ export function ReportsPanel() {
                   filterSummary={filterSummary}
                   preview
                   onOpenVideo={setPlayingVideo}
+                  printVideoHrefs={printVideoHrefs}
                 />
               </div>
             </div>

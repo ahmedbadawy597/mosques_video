@@ -1,9 +1,11 @@
-export type JobTitle =
-  | 'minister'
-  | 'assistant'
-  | 'staff_member'
-  | 'preachers_admin'
-  | string
+import {
+  hasPermission,
+  normalizeRole,
+  type AppRole,
+  Permission,
+} from '@/lib/auth/permissions'
+
+export type JobTitle = AppRole | string
 
 export interface AuthUser {
   id: string
@@ -14,6 +16,9 @@ export interface AuthUser {
   role: JobTitle
   jobTitle?: JobTitle | null
   lastLoginAt?: string | null
+  isActive?: boolean
+  mustChangePassword?: boolean
+  permissions?: string[]
 }
 
 export interface LoginResponse {
@@ -52,13 +57,44 @@ export class ApiError extends Error {
   }
 }
 
-export function isStaffUser(user: AuthUser | null | undefined): boolean {
+export function resolveUserRole(
+  user: AuthUser | null | undefined,
+): AppRole | null {
+  if (!user) return null
+  // Prefer jobTitle (backend source of truth), then role for compatibility.
+  return (
+    normalizeRole(user.jobTitle) ??
+    normalizeRole(user.role) ??
+    null
+  )
+}
+
+/** Any authorized application user (admin, assistant, minister). */
+export function isAppUser(user: AuthUser | null | undefined): boolean {
+  return resolveUserRole(user) !== null
+}
+
+export function userCan(
+  user: AuthUser | null | undefined,
+  permission: Permission,
+): boolean {
   if (!user) return false
-  const role = user.role || user.jobTitle
-  return role === 'assistant' || role === 'admin'
+  return hasPermission(
+    resolveUserRole(user),
+    permission,
+    user.permissions ?? null,
+  )
+}
+
+/** Operational staff who can manage mosques (assistant or admin). */
+export function isStaffUser(user: AuthUser | null | undefined): boolean {
+  return userCan(user, Permission.MOSQUES_MANAGE)
 }
 
 /** @deprecated use isStaffUser — kept for older imports */
 export function isAssistantUser(user: AuthUser | null | undefined): boolean {
   return isStaffUser(user)
 }
+
+export type { AppRole }
+export { Permission }

@@ -25,7 +25,7 @@ export function HomeFilters({
   }
 
   return (
-    <section className="surface-card filters-bar" aria-label="تصفية الفيديوهات">
+    <section className="filters-bar" aria-label="تصفية الفيديوهات">
       <div className="filters-head">
         <div className="filters-head-copy">
           <h3>

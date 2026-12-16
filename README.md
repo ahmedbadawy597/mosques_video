@@ -11,9 +11,17 @@ npm run dev
 
 يفتح على `http://localhost:5174`.
 
-المنصة العامة (الرئيسية والتقارير) بلا تسجيل دخول. **إدارة المساجد** تتطلب حساب مساعد عبر `mosques_backend` (`POST /v1/auth/login`). في التطوير يُوجَّه `/v1` بالبروكسي إلى `http://localhost:3000`.
+المنصة تتطلب تسجيل دخول عبر `mosques_backend` (`POST /v1/auth/login`). في التطوير يُوجَّه `/v1` بالبروكسي إلى `http://localhost:3000`.
 
-حساب البذرة الافتراضي: `AssistantAwkaf` / `Assistant@123`.
+الأدوار (RBAC):
+- **minister** — الرئيسية والتقارير فقط (قراءة)
+- **assistant** — التشغيل: إدارة المساجد والفيديوهات
+- **admin** — كل الصلاحيات + إدارة المستخدمين + سجلات التدقيق
+
+حسابات البذرة الافتراضية (من الـ backend، تُنشأ إن لم تكن موجودة):
+- Admin: `admin` / `ChangeMe123!`
+- Assistant: `AssistantAwkaf` / `Assistant@123`
+- Minister (الوزير): `OsamaElazhary` / `P@$$w0rd`
 
 ## النشر (إنتاج)
 

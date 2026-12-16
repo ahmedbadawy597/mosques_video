@@ -41,6 +41,7 @@ export function VideoCard({ video }: VideoCardProps) {
   const mapHref = isSpecified(video.mapUrl) ? toSafeHref(video.mapUrl) : null
   const governorate = video.governorate || APP_CONFIG.unspecified
   const address = video.address?.trim()
+  const dateLabel = video.date?.trim()
 
   return (
     <article ref={rootRef} className="video-card">
@@ -54,21 +55,37 @@ export function VideoCard({ video }: VideoCardProps) {
           active={active}
           showGovernorate={false}
         />
+        <span className="video-card-media-badge">
+          <i className="fa-solid fa-video" aria-hidden />
+          تصوير جوي
+        </span>
+        <div className="video-card-media-shade" aria-hidden />
       </div>
 
       <div className="video-card-body">
-        <p className="video-card-eyebrow">{governorate}</p>
+        <div className="video-card-meta">
+          <span className="video-card-gov">
+            <i className="fa-solid fa-location-dot" aria-hidden />
+            {governorate}
+          </span>
+          {dateLabel ? (
+            <time className="video-card-date" dateTime={dateLabel}>
+              <i className="fa-regular fa-calendar" aria-hidden />
+              {dateLabel}
+            </time>
+          ) : null}
+        </div>
+
         <h3 className="video-card-title">
-          {video.name || APP_CONFIG.unspecified}
+          <i className="fa-solid fa-mosque" aria-hidden />
+          <span>{video.name || APP_CONFIG.unspecified}</span>
         </h3>
 
         {address ? (
-          <dl className="video-card-facts">
-            <div>
-              <dt>العنوان</dt>
-              <dd>{address}</dd>
-            </div>
-          </dl>
+          <p className="video-card-address">
+            <i className="fa-solid fa-map" aria-hidden />
+            <span>{address}</span>
+          </p>
         ) : null}
 
         <div className="video-card-actions" role="group" aria-label="روابط المسجد">
@@ -79,15 +96,15 @@ export function VideoCard({ video }: VideoCardProps) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <i className="fa-solid fa-location-dot" aria-hidden />
-              عرض الموقع
+              <i className="fa-solid fa-map-location-dot" aria-hidden />
+              فتح الموقع على الخريطة
             </a>
           ) : (
             <span
               className="video-btn video-btn-secondary is-disabled"
               aria-disabled="true"
             >
-              <i className="fa-solid fa-location-dot" aria-hidden />
+              <i className="fa-solid fa-map-location-dot" aria-hidden />
               الموقع غير متاح
             </span>
           )}

@@ -8,7 +8,19 @@ import {
   type ReactNode,
 } from 'react'
 import { fetchMe, login as loginRequest, logout as logoutRequest } from '@/lib/api/authApi'
-import { ApiError, isStaffUser, type AuthUser } from '@/lib/api/types'
+import {
+  ApiError,
+  isAppUser,
+  isStaffUser,
+  resolveUserRole,
+  userCan,
+  type AuthUser,
+} from '@/lib/api/types'
+import {
+  Permission,
+  ROLE_LABELS,
+  type AppRole,
+} from '@/lib/auth/permissions'
 import { clearTokens, getAccessToken, getRefreshToken } from '@/lib/auth/tokenStorage'
 
 interface AuthContextValue {
@@ -17,6 +29,11 @@ interface AuthContextValue {
   isAuthenticated: boolean
   isAssistant: boolean
   isStaff: boolean
+  isAdmin: boolean
+  isMinister: boolean
+  role: AppRole | null
+  roleLabel: string
+  can: (permission: Permission) => boolean
   login: (username: string, password: string) => Promise<AuthUser>
   logout: () => Promise<void>
 }
@@ -67,17 +84,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
+  const role = resolveUserRole(user)
+  const can = useCallback(
+    (permission: Permission) => userCan(user, permission),
+    [user],
+  )
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       loading,
-      isAuthenticated: Boolean(user) && isStaffUser(user),
-      isAssistant: isStaffUser(user),
+      isAuthenticated: Boolean(user) && isAppUser(user),
+      isAssistant: role === 'assistant' || role === 'admin',
       isStaff: isStaffUser(user),
+      isAdmin: role === 'admin',
+      isMinister: role === 'minister',
+      role,
+      roleLabel: role ? ROLE_LABELS[role] : '',
+      can,
       login,
       logout,
     }),
-    [user, loading, login, logout],
+    [user, loading, role, can, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

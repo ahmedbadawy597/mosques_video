@@ -20,6 +20,12 @@
   display: block;
   position: relative;
   z-index: 1;
+  background: #071f1a;
+}
+
+.video-card-media .video-el,
+.video-card-media .video-frame {
+  border-radius: inherit;
 }
 
 .video-el.is-preparing {

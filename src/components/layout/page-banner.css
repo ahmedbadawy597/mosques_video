@@ -1,0 +1,233 @@
+.page-banner {
+  --banner-from: #0b735d;
+  --banner-mid: #14533d;
+  --banner-to: #0f3a32;
+  --banner-medal-ring: #e8f5ef;
+  --banner-medal-shadow: #0a282255;
+  position: relative;
+  background: linear-gradient(
+    110deg,
+    var(--banner-from),
+    var(--banner-mid) 55%,
+    var(--banner-to)
+  );
+  padding: 48px 0 110px;
+  overflow: hidden;
+}
+
+.page-banner-inner {
+  position: relative;
+  z-index: 1;
+  width: min(100%, var(--page-max));
+  margin-inline: auto;
+  padding-inline: var(--page-x);
+  display: flex;
+  align-items: center;
+  gap: clamp(24px, 4vw, 48px);
+}
+
+.page-banner-pat,
+.page-banner-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: var(--tile);
+  mask-image: var(--tile);
+  -webkit-mask-size: 92.063px 368.252px;
+  mask-size: 92.063px 368.252px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+
+.page-banner-pat {
+  background: #fff;
+  opacity: 0.42;
+  -webkit-mask-image: var(--tile),
+    radial-gradient(
+      ellipse 70% 140% at 50% 50%,
+      rgba(0, 0, 0, 0.18) 0,
+      rgba(0, 0, 0, 0.18) 35%,
+      #000 100%
+    );
+  mask-image: var(--tile),
+    radial-gradient(
+      ellipse 70% 140% at 50% 50%,
+      rgba(0, 0, 0, 0.18) 0,
+      rgba(0, 0, 0, 0.18) 35%,
+      #000 100%
+    );
+  -webkit-mask-size: 92.063px 368.252px, 100% 100%;
+  mask-size: 92.063px 368.252px, 100% 100%;
+  -webkit-mask-repeat: repeat, no-repeat;
+  mask-repeat: repeat, no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.page-banner-sheen {
+  background: linear-gradient(
+      100deg,
+      transparent 35%,
+      #fff 50%,
+      transparent 65%
+    )
+    no-repeat;
+  background-size: 60% 100%;
+  opacity: 0.8;
+  animation: page-banner-sweep 5s ease-in-out infinite;
+}
+
+.page-banner-star {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--mint);
+  transform: rotate(45deg);
+  animation: page-banner-twinkle 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.page-banner-medal {
+  position: relative;
+  width: 168px;
+  height: 200px;
+  border-radius: 84px 84px 18px 18px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 24px 20px 22px;
+  box-shadow:
+    0 0 0 4px var(--banner-medal-ring),
+    0 0 0 7px var(--primary),
+    0 18px 40px var(--banner-medal-shadow);
+}
+
+.page-banner-medal img {
+  width: 100%;
+  height: auto;
+  max-width: 118px;
+  max-height: 118px;
+  object-fit: contain;
+  display: block;
+}
+
+.page-banner-hello {
+  position: relative;
+  color: #fff;
+  min-width: 0;
+  max-width: 44rem;
+}
+
+.page-banner-greet {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--mint);
+  opacity: 0.95;
+}
+
+.page-banner-hello h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4.4vw, 48px);
+  line-height: 1.35;
+  margin: 10px 0 0;
+  font-weight: 700;
+  text-wrap: balance;
+  text-shadow: 0 2px 12px #0a282266;
+}
+
+.page-banner-lede {
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 12px 0 0;
+  color: color-mix(in srgb, var(--mint) 88%, #fff);
+  max-width: 36rem;
+  font-weight: 500;
+}
+
+@keyframes page-banner-sweep {
+  0%,
+  100% {
+    background-position: -40% 0;
+  }
+  50% {
+    background-position: 140% 0;
+  }
+}
+
+@keyframes page-banner-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: rotate(45deg) scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: rotate(45deg) scale(1.15);
+  }
+}
+
+@media (max-width: 900px) {
+  .page-banner {
+    padding: 32px 0 96px;
+  }
+
+  .page-banner-inner {
+    flex-direction: column;
+    text-align: center;
+    gap: 22px;
+  }
+
+  .page-banner-lede {
+    margin-inline: auto;
+  }
+
+  .page-banner-medal {
+    width: 140px;
+    height: 168px;
+    border-radius: 70px 70px 16px 16px;
+    padding: 20px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-banner-sheen,
+  .page-banner-star {
+    animation: none;
+  }
+}
+
+/* Home layout: full-bleed banner + overlapping stats */
+.home-page {
+  display: grid;
+  gap: 0;
+  margin: -16px calc(var(--page-x) * -1) 0;
+  width: calc(100% + (var(--page-x) * 2));
+  max-width: 100vw;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.home-body {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 18px;
+  width: min(100%, var(--page-max));
+  margin: -58px auto 0;
+  padding-inline: var(--page-x);
+  padding-bottom: 8px;
+}
+
+@media (min-width: 768px) {
+  .home-page {
+    margin-top: -22px;
+  }
+
+  .home-body {
+    margin-top: -66px;
+    gap: 22px;
+  }
+}

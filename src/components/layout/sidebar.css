@@ -51,32 +51,9 @@ html.dark .sidebar {
 
 .sidebar-brand-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 10px;
   min-width: 0;
-}
-
-.sidebar-logo-wrap {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: #fff;
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--line));
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 12%, transparent);
-  overflow: hidden;
-}
-
-html.dark .sidebar-logo-wrap {
-  background: #f7f4ea;
-}
-
-.sidebar-logo {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
 }
 
 .sidebar-brand-copy {
@@ -97,8 +74,8 @@ html.dark .sidebar-logo-wrap {
 
 .sidebar-title {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--primary);
   font-weight: 700;
   white-space: nowrap;
@@ -246,7 +223,7 @@ html.dark .sidebar-logo-wrap {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 36px;
+  min-height: 44px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -386,8 +363,8 @@ html.dark .theme-icon-btn.is-active {
   }
 
   .sidebar.is-collapsed .sidebar-brand-row {
-    flex-direction: column;
-    gap: 10px;
+    justify-content: center;
+    align-items: center;
   }
 
   .sidebar.is-collapsed .sidebar-brand-copy,

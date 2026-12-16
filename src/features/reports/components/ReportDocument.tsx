@@ -11,6 +11,8 @@ interface ReportDocumentProps {
   /** Compact paper-like preview styling */
   preview?: boolean
   onOpenVideo?: (video: VideoRecord) => void
+  /** Print/PDF-ready absolute video URLs (e.g. signed) keyed by video id */
+  printVideoHrefs?: Record<string, string>
 }
 
 export function ReportDocument({
@@ -20,6 +22,7 @@ export function ReportDocument({
   filterSummary,
   preview = false,
   onOpenVideo,
+  printVideoHrefs,
 }: ReportDocumentProps) {
   return (
     <article
@@ -106,9 +109,12 @@ export function ReportDocument({
                 const mapHref = isSpecified(item.mapUrl)
                   ? toSafeHref(item.mapUrl)
                   : null
-                const videoHref = isSpecified(item.videoUrl)
+                const screenVideoHref = isSpecified(item.videoUrl)
                   ? toSafeHref(item.videoUrl)
                   : null
+                const printHref =
+                  toSafeHref(printVideoHrefs?.[item.id] || '') ||
+                  screenVideoHref
 
                 return (
                   <tr key={item.id}>
@@ -138,9 +144,9 @@ export function ReportDocument({
                       )}
                     </td>
                     <td>
-                      {videoHref ? (
-                        <>
-                          {onOpenVideo ? (
+                      {printHref || screenVideoHref ? (
+                        <div className="reports-video-cell">
+                          {onOpenVideo && screenVideoHref ? (
                             <button
                               type="button"
                               className="reports-video-btn no-print"
@@ -150,16 +156,24 @@ export function ReportDocument({
                               فتح الفيديو
                             </button>
                           ) : null}
-                          <a
-                            className={`reports-link${onOpenVideo ? ' print-only' : ''}`}
-                            href={videoHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <i className="fa-solid fa-play" aria-hidden />
-                            فتح الفيديو
-                          </a>
-                        </>
+                          {printHref ? (
+                            <a
+                              className={
+                                onOpenVideo
+                                  ? 'reports-link reports-print-video-link'
+                                  : 'reports-link'
+                              }
+                              href={printHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <i className="fa-solid fa-play" aria-hidden />
+                              فتح الفيديو
+                            </a>
+                          ) : (
+                            <span className="muted">{APP_CONFIG.unspecified}</span>
+                          )}
+                        </div>
                       ) : (
                         <span className="muted">{APP_CONFIG.unspecified}</span>
                       )}

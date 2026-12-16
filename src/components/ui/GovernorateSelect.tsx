@@ -1,3 +1,4 @@
+import type { FocusEvent } from 'react'
 import {
   GOVERNORATE_ENTRIES,
   formatGovernorateOption,
@@ -7,6 +8,7 @@ interface GovernorateSelectProps {
   id?: string
   value: string
   onChange: (value: string) => void
+  onBlur?: (event: FocusEvent<HTMLSelectElement>) => void
   disabled?: boolean
   /** Empty option label (filter vs create). */
   emptyLabel?: string
@@ -21,6 +23,7 @@ export function GovernorateSelect({
   id,
   value,
   onChange,
+  onBlur,
   disabled,
   emptyLabel = 'جميع المحافظات',
   allowEmpty = true,
@@ -35,6 +38,7 @@ export function GovernorateSelect({
       disabled={disabled}
       aria-label={ariaLabel}
       onChange={(e) => onChange(e.target.value)}
+      onBlur={onBlur}
     >
       {allowEmpty ? <option value="">{emptyLabel}</option> : null}
       {GOVERNORATE_ENTRIES.map((gov) => (

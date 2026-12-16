@@ -3,18 +3,24 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { APP_CONFIG } from '@/config/app'
 import { getAuthErrorMessage, useAuth } from '@/app/providers/AuthProvider'
 import { clearTokens } from '@/lib/auth/tokenStorage'
-import { isStaffUser } from '@/lib/api/types'
+import { isAppUser, userCan } from '@/lib/api/types'
+import { Permission } from '@/lib/auth/permissions'
 import './login.css'
 
+function defaultLanding(user: Parameters<typeof userCan>[0]) {
+  if (userCan(user, Permission.MOSQUES_MANAGE)) return '/manage'
+  return '/'
+}
+
 export function LoginPage() {
-  const { login, logout, loading, isAuthenticated } = useAuth()
+  const { login, logout, loading, isAuthenticated, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from =
     (location.state as { from?: string } | null)?.from &&
     (location.state as { from?: string }).from !== '/login'
       ? (location.state as { from: string }).from
-      : '/manage'
+      : null
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -27,7 +33,7 @@ export function LoginPage() {
   }, [])
 
   if (!loading && isAuthenticated) {
-    return <Navigate to={from} replace />
+    return <Navigate to={from || defaultLanding(user)} replace />
   }
 
   async function onSubmit(e: FormEvent) {
@@ -36,13 +42,13 @@ export function LoginPage() {
     setBusy(true)
     try {
       const logged = await login(username, password)
-      if (!isStaffUser(logged)) {
+      if (!isAppUser(logged)) {
         await logout()
         clearTokens()
         setError('هذا الحساب غير مصرح له بالدخول إلى منصة الوزارة.')
         return
       }
-      navigate(from, { replace: true })
+      navigate(from || defaultLanding(logged), { replace: true })
     } catch (err) {
       setError(getAuthErrorMessage(err))
     } finally {

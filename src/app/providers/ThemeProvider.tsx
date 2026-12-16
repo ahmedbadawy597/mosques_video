@@ -20,18 +20,8 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-function readInitialTheme(): ThemeMode {
-  try {
-    const stored = localStorage.getItem(APP_CONFIG.themeKey)
-    if (stored === 'dark' || stored === 'light') return stored
-  } catch {
-    /* ignore */
-  }
-  return 'light'
-}
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme)
+  const [theme, setTheme] = useState<ThemeMode>('light')
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -44,11 +34,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme])
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+    setTheme('light')
   }, [])
 
-  const chooseTheme = useCallback((next: ThemeMode) => {
-    setTheme(next)
+  const chooseTheme = useCallback((_next: ThemeMode) => {
+    setTheme('light')
   }, [])
 
   const value = useMemo(

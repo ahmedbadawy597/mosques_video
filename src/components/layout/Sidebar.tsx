@@ -1,10 +1,20 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { APP_CONFIG } from '@/config/app'
 import { useAuth } from '@/app/providers/AuthProvider'
-import { useTheme } from '@/app/providers/ThemeProvider'
+import { Permission } from '@/lib/auth/permissions'
 import './sidebar.css'
 
-const APP_NAV = [
+interface NavItem {
+  to: string
+  label: string
+  hint: string
+  icon: string
+  end: boolean
+  section: string
+  permission?: Permission
+}
+
+const APP_NAV: NavItem[] = [
   {
     to: '/manage',
     label: 'إدارة المساجد',
@@ -12,6 +22,7 @@ const APP_NAV = [
     icon: 'fa-mosque',
     end: false,
     section: 'العمل اليومي',
+    permission: Permission.MOSQUES_MANAGE,
   },
   {
     to: '/',
@@ -20,6 +31,7 @@ const APP_NAV = [
     icon: 'fa-chart-pie',
     end: true,
     section: 'المتابعة',
+    permission: Permission.DASHBOARD_VIEW,
   },
   {
     to: '/reports',
@@ -28,8 +40,27 @@ const APP_NAV = [
     icon: 'fa-file-lines',
     end: false,
     section: 'المتابعة',
+    permission: Permission.REPORTS_VIEW,
   },
-] as const
+  {
+    to: '/admin/users',
+    label: 'إدارة المستخدمين',
+    hint: 'إنشاء · أدوار · حالة الحساب',
+    icon: 'fa-users-gear',
+    end: false,
+    section: 'الإدارة',
+    permission: Permission.USERS_MANAGE,
+  },
+  {
+    to: '/admin/audit-logs',
+    label: 'سجلات التدقيق',
+    hint: 'تتبع الأنشطة والتغييرات',
+    icon: 'fa-clipboard-list',
+    end: false,
+    section: 'الإدارة',
+    permission: Permission.AUDIT_VIEW,
+  },
+]
 
 interface SidebarProps {
   open: boolean
@@ -44,9 +75,12 @@ export function Sidebar({
   onClose,
   onToggleCollapsed,
 }: SidebarProps) {
-  const { isDark, setTheme } = useTheme()
-  const { user, logout, loading, isAuthenticated } = useAuth()
+  const { user, logout, loading, isAuthenticated, can, roleLabel } = useAuth()
   const navigate = useNavigate()
+
+  const visibleNav = APP_NAV.filter(
+    (item) => !item.permission || can(item.permission),
+  )
 
   return (
     <>
@@ -62,16 +96,6 @@ export function Sidebar({
       >
         <div className="sidebar-brand">
           <div className="sidebar-brand-row">
-            <div className="sidebar-logo-wrap" title={APP_CONFIG.orgName}>
-              <img
-                src={APP_CONFIG.logoUrl}
-                alt=""
-                width={40}
-                height={40}
-                className="sidebar-logo"
-                decoding="async"
-              />
-            </div>
             <div className="sidebar-brand-copy">
               <p className="sidebar-org">{APP_CONFIG.orgName}</p>
               <h1 className="sidebar-title">منصة فيديوهات المساجد</h1>
@@ -92,8 +116,9 @@ export function Sidebar({
         </div>
 
         <nav className="sidebar-nav" aria-label="التنقل الرئيسي">
-          {APP_NAV.map((item, index) => {
-            const prevSection = index > 0 ? APP_NAV[index - 1].section : null
+          {visibleNav.map((item, index) => {
+            const prevSection =
+              index > 0 ? visibleNav[index - 1]?.section : null
             const showSection = item.section !== prevSection
             return (
               <div key={item.to} className="sidebar-nav-block">
@@ -124,28 +149,12 @@ export function Sidebar({
         </nav>
 
         <div className="sidebar-footer">
+          {/* Theme toggle hidden — app is light mode only */}
+          {/*
           <div className="theme-control" role="group" aria-label="المظهر">
-            <button
-              type="button"
-              className={`theme-icon-btn ${!isDark ? 'is-active' : ''}`}
-              aria-pressed={!isDark}
-              title="المظهر النهاري"
-              onClick={() => setTheme('light')}
-            >
-              <i className="fa-solid fa-sun" aria-hidden />
-              <span>نهاري</span>
-            </button>
-            <button
-              type="button"
-              className={`theme-icon-btn ${isDark ? 'is-active' : ''}`}
-              aria-pressed={isDark}
-              title="المظهر الليلي"
-              onClick={() => setTheme('dark')}
-            >
-              <i className="fa-solid fa-moon" aria-hidden />
-              <span>ليلي</span>
-            </button>
+            ...
           </div>
+          */}
 
           {!loading && isAuthenticated ? (
             <div className="sidebar-auth-box">
@@ -157,7 +166,9 @@ export function Sidebar({
                   <span className="sidebar-auth-name">
                     {user?.fullName || user?.username}
                   </span>
-                  <span className="sidebar-auth-role">موظف الوزارة</span>
+                  <span className="sidebar-auth-role">
+                    {roleLabel || 'مستخدم مصرّح'}
+                  </span>
                 </span>
               </div>
               <button

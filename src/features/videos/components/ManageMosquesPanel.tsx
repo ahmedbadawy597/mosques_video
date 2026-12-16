@@ -1,14 +1,25 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
+import { FieldError } from '@/components/ui/FieldError'
 import { Modal } from '@/components/common/Modal'
 import { EmptyState } from '@/components/common/EmptyState'
+import { useFormErrors } from '@/hooks/useFormErrors'
 import { getGovernorateCode } from '@/constants/governorates'
 import { GovernorateSelect } from '@/components/ui/GovernorateSelect'
 import { useVideos } from '@/app/providers/VideosProvider'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { isSpecified } from '@/utils/isSpecified'
 import { toSafeHref } from '@/utils/safeUrl'
+import {
+  validateCreateOptionalVideo,
+  validateGovernorateRequired,
+  validateLatitude,
+  validateLongitude,
+  validateMosqueName,
+  validateVideoFile,
+  validateVideoSource,
+} from '@/utils/validation'
 import {
   createMosque,
   deleteMosque,
@@ -57,19 +68,6 @@ export function ManageMosquesPanel() {
     navigate(`/manage/mosques/${mosque.objectId}`)
   }
 
-  const openUpload = (mosque: VideoRecord) => {
-    setSelected(mosque)
-    setVideoUrl('')
-    setFile(null)
-  }
-
-  const closeUpload = (force = false) => {
-    if (busy && !force) return
-    setSelected(null)
-    setVideoUrl('')
-    setFile(null)
-  }
-
   const [createForm, setCreateForm] = useState({
     name: '',
     governorate: '',
@@ -80,6 +78,47 @@ export function ManageMosquesPanel() {
   })
   const [createFile, setCreateFile] = useState<File | null>(null)
   const [createMapExpanded, setCreateMapExpanded] = useState(false)
+
+  const linkFields = useFormErrors(['videoUrl', 'videoFile'] as const)
+  const createFields = useFormErrors([
+    'name',
+    'governorate',
+    'latitude',
+    'longitude',
+    'video',
+  ] as const)
+
+  const createFormValid = useMemo(
+    () =>
+      !validateMosqueName(createForm.name) &&
+      !validateGovernorateRequired(createForm.governorate) &&
+      !validateLatitude(createForm.latitude) &&
+      !validateLongitude(createForm.longitude) &&
+      !validateCreateOptionalVideo(createFile, createForm.videoUrl),
+    [createForm, createFile],
+  )
+
+  const linkFormValid = useMemo(() => {
+    const fileErr = validateVideoFile(file)
+    if (fileErr) return false
+    if (file) return true
+    return validateVideoSource(null, videoUrl) === null
+  }, [file, videoUrl])
+
+  const openUpload = (mosque: VideoRecord) => {
+    setSelected(mosque)
+    setVideoUrl('')
+    setFile(null)
+    linkFields.reset()
+  }
+
+  const closeUpload = (force = false) => {
+    if (busy && !force) return
+    setSelected(null)
+    setVideoUrl('')
+    setFile(null)
+    linkFields.reset()
+  }
 
   const [indexStats, setIndexStats] = useState<{
     total: number
@@ -217,6 +256,12 @@ export function ManageMosquesPanel() {
   const onLinkVideo = async (event: FormEvent) => {
     event.preventDefault()
     if (!selected) return
+    const ok = linkFields.validateAll({
+      videoFile: () => validateVideoFile(file),
+      videoUrl: () =>
+        file ? null : validateVideoSource(null, videoUrl),
+    })
+    if (!ok) return
     setBusy(true)
     try {
       const url = await resolveVideoUrl(
@@ -243,16 +288,18 @@ export function ManageMosquesPanel() {
 
   const onCreateMosque = async (event: FormEvent) => {
     event.preventDefault()
+    const ok = createFields.validateAll({
+      name: () => validateMosqueName(createForm.name),
+      governorate: () => validateGovernorateRequired(createForm.governorate),
+      latitude: () => validateLatitude(createForm.latitude),
+      longitude: () => validateLongitude(createForm.longitude),
+      video: () => validateCreateOptionalVideo(createFile, createForm.videoUrl),
+    })
+    if (!ok) return
+
     const name = createForm.name.trim()
     const longitude = Number(createForm.longitude)
     const latitude = Number(createForm.latitude)
-    if (!name || Number.isNaN(longitude) || Number.isNaN(latitude)) {
-      setToast({
-        title: 'بيانات ناقصة',
-        message: 'الاسم وخط الطول وخط العرض مطلوبة.',
-      })
-      return
-    }
     setBusy(true)
     try {
       let url: string | undefined
@@ -285,6 +332,7 @@ export function ManageMosquesPanel() {
         videoUrl: '',
       })
       setCreateFile(null)
+      createFields.reset()
       setTab('link')
       await Promise.all([refreshList(), refreshStats(), reloadCatalog()])
     } catch (err) {
@@ -329,11 +377,19 @@ export function ManageMosquesPanel() {
       : null
 
   const pickCreateLocation = (lat: number, lng: number) => {
+    const latitude = lat.toFixed(6)
+    const longitude = lng.toFixed(6)
     setCreateForm((p) => ({
       ...p,
-      latitude: lat.toFixed(6),
-      longitude: lng.toFixed(6),
+      latitude,
+      longitude,
     }))
+    if (createFields.shouldShow('latitude')) {
+      createFields.validateField('latitude', () => validateLatitude(latitude))
+    }
+    if (createFields.shouldShow('longitude')) {
+      createFields.validateField('longitude', () => validateLongitude(longitude))
+    }
   }
 
   return (
@@ -412,6 +468,7 @@ export function ManageMosquesPanel() {
                   id="manage-search"
                   className="input"
                   value={search}
+                  maxLength={200}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="اسم المسجد..."
                 />
@@ -660,32 +717,74 @@ export function ManageMosquesPanel() {
           <div className="manage-create-layout">
             <div className="manage-create-fields">
               <div className="manage-edit-grid">
-                <div className="field">
+                <div
+                  className={`field${createFields.showError('name') ? ' is-invalid' : ''}`}
+                >
                   <label htmlFor="create-name">
                     اسم المسجد <span className="req">*</span>
                   </label>
                   <input
                     id="create-name"
-                    required
                     className="input"
-                    value={createForm.name}
-                    onChange={(e) =>
-                      setCreateForm((p) => ({ ...p, name: e.target.value }))
+                    aria-invalid={Boolean(createFields.showError('name'))}
+                    aria-describedby={
+                      createFields.showError('name')
+                        ? 'create-name-error'
+                        : undefined
                     }
+                    value={createForm.name}
+                    onBlur={() =>
+                      createFields.onBlur('name', () =>
+                        validateMosqueName(createForm.name),
+                      )
+                    }
+                    onChange={(e) => {
+                      const name = e.target.value
+                      setCreateForm((p) => ({ ...p, name }))
+                      if (createFields.shouldShow('name')) {
+                        createFields.validateField('name', () =>
+                          validateMosqueName(name),
+                        )
+                      }
+                    }}
+                  />
+                  <FieldError
+                    id="create-name-error"
+                    message={createFields.showError('name')}
                   />
                 </div>
-                <div className="field">
-                  <label htmlFor="create-gov">المحافظة</label>
+                <div
+                  className={`field${createFields.showError('governorate') ? ' is-invalid' : ''}`}
+                >
+                  <label htmlFor="create-gov">
+                    المحافظة <span className="req">*</span>
+                  </label>
                   <GovernorateSelect
                     id="create-gov"
                     value={createForm.governorate}
                     emptyLabel="اختر المحافظة"
-                    onChange={(value) =>
+                    allowEmpty
+                    className={`select${createFields.showError('governorate') ? ' is-invalid' : ''}`}
+                    aria-label="المحافظة"
+                    onChange={(value) => {
                       setCreateForm((p) => ({
                         ...p,
                         governorate: value,
                       }))
+                      if (createFields.shouldShow('governorate')) {
+                        createFields.validateField('governorate', () =>
+                          validateGovernorateRequired(value),
+                        )
+                      }
+                    }}
+                    onBlur={(e) =>
+                      createFields.onBlur('governorate', () =>
+                        validateGovernorateRequired(e.target.value),
+                      )
                     }
+                  />
+                  <FieldError
+                    message={createFields.showError('governorate')}
                   />
                 </div>
                 <div className="field field-span">
@@ -699,52 +798,76 @@ export function ManageMosquesPanel() {
                     }
                   />
                 </div>
-                <div className="field">
+                <div
+                  className={`field${createFields.showError('latitude') ? ' is-invalid' : ''}`}
+                >
                   <label htmlFor="create-lat">
                     خط العرض <span className="req">*</span>
                   </label>
                   <input
                     id="create-lat"
-                    required
                     className="input"
                     dir="ltr"
                     inputMode="decimal"
                     placeholder="30.04440"
+                    aria-invalid={Boolean(createFields.showError('latitude'))}
                     value={createForm.latitude}
-                    onChange={(e) =>
-                      setCreateForm((p) => ({
-                        ...p,
-                        latitude: e.target.value,
-                      }))
+                    onBlur={() =>
+                      createFields.onBlur('latitude', () =>
+                        validateLatitude(createForm.latitude),
+                      )
                     }
+                    onChange={(e) => {
+                      const latitude = e.target.value
+                      setCreateForm((p) => ({ ...p, latitude }))
+                      if (createFields.shouldShow('latitude')) {
+                        createFields.validateField('latitude', () =>
+                          validateLatitude(latitude),
+                        )
+                      }
+                    }}
                   />
+                  <FieldError message={createFields.showError('latitude')} />
                 </div>
-                <div className="field">
+                <div
+                  className={`field${createFields.showError('longitude') ? ' is-invalid' : ''}`}
+                >
                   <label htmlFor="create-lng">
                     خط الطول <span className="req">*</span>
                   </label>
                   <input
                     id="create-lng"
-                    required
                     className="input"
                     dir="ltr"
                     inputMode="decimal"
                     placeholder="31.23570"
+                    aria-invalid={Boolean(createFields.showError('longitude'))}
                     value={createForm.longitude}
-                    onChange={(e) =>
-                      setCreateForm((p) => ({
-                        ...p,
-                        longitude: e.target.value,
-                      }))
+                    onBlur={() =>
+                      createFields.onBlur('longitude', () =>
+                        validateLongitude(createForm.longitude),
+                      )
                     }
+                    onChange={(e) => {
+                      const longitude = e.target.value
+                      setCreateForm((p) => ({ ...p, longitude }))
+                      if (createFields.shouldShow('longitude')) {
+                        createFields.validateField('longitude', () =>
+                          validateLongitude(longitude),
+                        )
+                      }
+                    }}
                   />
+                  <FieldError message={createFields.showError('longitude')} />
                 </div>
               </div>
 
-              <div className="manage-create-video">
+              <div
+                className={`manage-create-video${createFields.showError('video') ? ' has-field-error' : ''}`}
+              >
                 <p className="manage-create-section-label">فيديو اختياري</p>
                 <label
-                  className={`manage-upload-drop${createFile ? ' has-file' : ''}${busy ? ' is-disabled' : ''}`}
+                  className={`manage-upload-drop${createFile ? ' has-file' : ''}${busy ? ' is-disabled' : ''}${createFields.showError('video') ? ' is-invalid' : ''}`}
                   htmlFor="create-file"
                 >
                   <input
@@ -752,9 +875,14 @@ export function ManageMosquesPanel() {
                     type="file"
                     accept="video/mp4,video/*,.mp4"
                     disabled={busy}
-                    onChange={(e) =>
-                      setCreateFile(e.target.files?.[0] ?? null)
-                    }
+                    onChange={(e) => {
+                      const next = e.target.files?.[0] ?? null
+                      setCreateFile(next)
+                      createFields.touch('video')
+                      createFields.validateField('video', () =>
+                        validateCreateOptionalVideo(next, createForm.videoUrl),
+                      )
+                    }}
                   />
                   <span className="manage-upload-drop-icon" aria-hidden>
                     <i className="fa-solid fa-film" />
@@ -764,7 +892,9 @@ export function ManageMosquesPanel() {
                   </strong>
                   <span>اختياري — يمكن الربط لاحقاً</span>
                 </label>
-                <div className="field">
+                <div
+                  className={`field${createFields.showError('video') ? ' is-invalid' : ''}`}
+                >
                   <label htmlFor="create-video-url">أو رابط فيديو</label>
                   <input
                     id="create-video-url"
@@ -772,15 +902,28 @@ export function ManageMosquesPanel() {
                     className="input"
                     dir="ltr"
                     disabled={busy}
+                    aria-invalid={Boolean(createFields.showError('video'))}
                     value={createForm.videoUrl}
-                    onChange={(e) =>
-                      setCreateForm((p) => ({
-                        ...p,
-                        videoUrl: e.target.value,
-                      }))
+                    onBlur={() =>
+                      createFields.onBlur('video', () =>
+                        validateCreateOptionalVideo(
+                          createFile,
+                          createForm.videoUrl,
+                        ),
+                      )
                     }
+                    onChange={(e) => {
+                      const videoUrl = e.target.value
+                      setCreateForm((p) => ({ ...p, videoUrl }))
+                      if (createFields.shouldShow('video')) {
+                        createFields.validateField('video', () =>
+                          validateCreateOptionalVideo(createFile, videoUrl),
+                        )
+                      }
+                    }}
                     placeholder="https://example.com/mosque.mp4"
                   />
+                  <FieldError message={createFields.showError('video')} />
                 </div>
               </div>
             </div>
@@ -832,7 +975,7 @@ export function ManageMosquesPanel() {
           </div>
 
           <div className="manage-create-actions">
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || !createFormValid}>
               <i className="fa-solid fa-floppy-disk" aria-hidden />
               {busy ? 'جاري الحفظ…' : 'حفظ المسجد على الطبقة'}
             </Button>
@@ -930,7 +1073,7 @@ export function ManageMosquesPanel() {
 
             <div className="manage-upload-body">
               <label
-                className={`manage-upload-drop${file ? ' has-file' : ''}${busy ? ' is-disabled' : ''}`}
+                className={`manage-upload-drop${file ? ' has-file' : ''}${busy ? ' is-disabled' : ''}${linkFields.showError('videoFile') ? ' is-invalid' : ''}`}
                 htmlFor="link-file"
               >
                 <input
@@ -938,7 +1081,19 @@ export function ManageMosquesPanel() {
                   type="file"
                   accept="video/mp4,video/*,.mp4"
                   disabled={busy}
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    const next = e.target.files?.[0] ?? null
+                    setFile(next)
+                    linkFields.touch('videoFile')
+                    linkFields.validateField('videoFile', () =>
+                      validateVideoFile(next),
+                    )
+                    if (linkFields.shouldShow('videoUrl')) {
+                      linkFields.validateField('videoUrl', () =>
+                        next ? null : validateVideoSource(null, videoUrl),
+                      )
+                    }
+                  }}
                 />
                 <span className="manage-upload-drop-icon" aria-hidden>
                   <i className="fa-solid fa-film" />
@@ -952,23 +1107,41 @@ export function ManageMosquesPanel() {
                     : 'أو اسحب الملف هنا · يُفضَّل MP4'}
                 </span>
               </label>
+              <FieldError message={linkFields.showError('videoFile')} />
 
               <div className="manage-upload-divider" role="presentation">
                 <span>أو</span>
               </div>
 
-              <div className="field">
+              <div
+                className={`field${linkFields.showError('videoUrl') ? ' is-invalid' : ''}`}
+              >
                 <label htmlFor="link-url">رابط فيديو جاهز</label>
                 <input
                   id="link-url"
                   type="url"
                   className="input"
                   disabled={busy}
+                  aria-invalid={Boolean(linkFields.showError('videoUrl'))}
                   value={videoUrl}
-                  onChange={(e) => setVideoUrl(e.target.value)}
+                  onBlur={() =>
+                    linkFields.onBlur('videoUrl', () =>
+                      file ? null : validateVideoSource(null, videoUrl),
+                    )
+                  }
+                  onChange={(e) => {
+                    const nextUrl = e.target.value
+                    setVideoUrl(nextUrl)
+                    if (linkFields.shouldShow('videoUrl')) {
+                      linkFields.validateField('videoUrl', () =>
+                        file ? null : validateVideoSource(null, nextUrl),
+                      )
+                    }
+                  }}
                   placeholder="https://example.com/mosque.mp4"
                   dir="ltr"
                 />
+                <FieldError message={linkFields.showError('videoUrl')} />
               </div>
             </div>
 
@@ -981,7 +1154,7 @@ export function ManageMosquesPanel() {
               >
                 إلغاء
               </Button>
-              <Button type="submit" disabled={busy || (!file && !videoUrl.trim())}>
+              <Button type="submit" disabled={busy || !linkFormValid}>
                 <i
                   className={`fa-solid ${selected.hasVideo ? 'fa-arrows-rotate' : 'fa-link'}`}
                   aria-hidden

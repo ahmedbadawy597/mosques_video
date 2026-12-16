@@ -249,12 +249,18 @@ export function needsSignedPlayback(videoUrl: string): boolean {
 
 export async function resolvePlayableVideoUrl(
   videoUrl: string,
+  /** Seconds until signed URL expiry (clamped server-side, max 86400). */
+  expiresIn = 3600,
 ): Promise<string> {
   if (!videoUrl?.trim()) return videoUrl
   if (!needsSignedPlayback(videoUrl)) return videoUrl
   try {
+    const qs = new URLSearchParams({
+      url: videoUrl,
+      expiresIn: String(expiresIn),
+    })
     const data = await apiGet<{ signedUrl: string; expiresIn: number }>(
-      `/videos/signed-url?url=${encodeURIComponent(videoUrl)}`,
+      `/videos/signed-url?${qs.toString()}`,
       true,
     )
     return data.signedUrl || videoUrl

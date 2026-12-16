@@ -20,6 +20,14 @@ const TITLES: Record<string, PageMeta> = {
     title: 'التقارير',
     subtitle: 'استعلامات، معاينة، وتصدير CSV',
   },
+  '/admin/users': {
+    title: 'إدارة المستخدمين',
+    subtitle: 'إنشاء الحسابات وتعديل الأدوار والحالة',
+  },
+  '/admin/audit-logs': {
+    title: 'سجلات التدقيق',
+    subtitle: 'تتبع الأنشطة والتغييرات على مستوى النظام',
+  },
 }
 
 function readCollapsed(): boolean {
