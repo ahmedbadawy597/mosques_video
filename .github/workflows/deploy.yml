@@ -36,7 +36,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           script_stop: true
           script: |
-            cd ~/mosques_video
+            cd ~/mosques_videos/mosques_video
             git pull --ff-only origin main
-            docker compose up -d --build
+            docker compose -p mosques_video up -d --build
             docker image prune -f
