@@ -9,6 +9,7 @@ import { getGovernorateCode } from '@/constants/governorates'
 import { GovernorateSelect } from '@/components/ui/GovernorateSelect'
 import { useVideos } from '@/app/providers/VideosProvider'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { ApiError } from '@/lib/api/types'
 import { isSpecified } from '@/utils/isSpecified'
 import { toSafeHref } from '@/utils/safeUrl'
 import {
@@ -23,6 +24,7 @@ import {
 import {
   createMosque,
   deleteMosque,
+  findMosqueAtLocation,
   getMosqueIndexStats,
   linkMosqueVideo,
   searchMosques,
@@ -30,6 +32,7 @@ import {
   uploadMosqueVideo,
 } from '../services/mosquesApi'
 import type { VideoRecord } from '../types'
+import { DUPLICATE_MOSQUE_LOCATION_MESSAGE } from '../utils/mosqueDuplicate'
 import { LocationPickerMap } from './LocationPickerMap'
 import './manage-mosques.css'
 
@@ -40,6 +43,25 @@ const PAGE_SIZE = 40
 interface Toast {
   title: string
   message: string
+}
+
+async function findCreateDuplicateMessage(
+  latitude: number,
+  longitude: number,
+): Promise<string | null> {
+  try {
+    const duplicate = await findMosqueAtLocation(latitude, longitude)
+    return duplicate ? DUPLICATE_MOSQUE_LOCATION_MESSAGE : null
+  } catch {
+    return null
+  }
+}
+
+function isDuplicateMosqueError(err: unknown, message: string): boolean {
+  if (err instanceof ApiError && (err.status === 409 || err.code === 'CONFLICT')) {
+    return true
+  }
+  return message.includes('نفس الموقع')
 }
 
 export function ManageMosquesPanel() {
@@ -78,6 +100,9 @@ export function ManageMosquesPanel() {
   })
   const [createFile, setCreateFile] = useState<File | null>(null)
   const [createMapExpanded, setCreateMapExpanded] = useState(false)
+  const [createDuplicateError, setCreateDuplicateError] = useState<string | null>(
+    null,
+  )
 
   const linkFields = useFormErrors(['videoUrl', 'videoFile'] as const)
   const createFields = useFormErrors([
@@ -300,8 +325,18 @@ export function ManageMosquesPanel() {
     const name = createForm.name.trim()
     const longitude = Number(createForm.longitude)
     const latitude = Number(createForm.latitude)
+    setCreateDuplicateError(null)
     setBusy(true)
     try {
+      const duplicateMessage = await findCreateDuplicateMessage(
+        latitude,
+        longitude,
+      )
+      if (duplicateMessage) {
+        showCreateDuplicateError(duplicateMessage)
+        return
+      }
+
       let url: string | undefined
       if (createFile || createForm.videoUrl.trim()) {
         url = await resolveVideoUrl(
@@ -332,17 +367,43 @@ export function ManageMosquesPanel() {
         videoUrl: '',
       })
       setCreateFile(null)
+      setCreateDuplicateError(null)
       createFields.reset()
       setTab('link')
       await Promise.all([refreshList(), refreshStats(), reloadCatalog()])
     } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'تعذر إنشاء المسجد'
+      if (isDuplicateMosqueError(err, message)) {
+        showCreateDuplicateError(message || DUPLICATE_MOSQUE_LOCATION_MESSAGE)
+        return
+      }
       setToast({
         title: 'فشل الإنشاء',
-        message: err instanceof Error ? err.message : 'تعذر إنشاء المسجد',
+        message,
       })
     } finally {
       setBusy(false)
     }
+  }
+
+  const showCreateDuplicateError = (message: string) => {
+    setCreateDuplicateError(message)
+    createFields.setFieldError('name', message)
+    createFields.setFieldError('latitude', message)
+    createFields.setFieldError('longitude', message)
+    setToast({
+      title: 'تعذر الحفظ',
+      message,
+    })
+  }
+
+  const clearCreateDuplicateError = () => {
+    if (!createDuplicateError) return
+    setCreateDuplicateError(null)
+    createFields.setFieldError('name', null)
+    createFields.setFieldError('latitude', null)
+    createFields.setFieldError('longitude', null)
   }
 
   const onSyncIndex = async () => {
@@ -379,6 +440,7 @@ export function ManageMosquesPanel() {
   const pickCreateLocation = (lat: number, lng: number) => {
     const latitude = lat.toFixed(6)
     const longitude = lng.toFixed(6)
+    clearCreateDuplicateError()
     setCreateForm((p) => ({
       ...p,
       latitude,
@@ -607,7 +669,7 @@ export function ManageMosquesPanel() {
                         <td>
                           <strong className="manage-name">{mosque.name}</strong>
                           {mosque.address ? (
-                            <span className="manage-sublink">{mosque.address}</span>
+                            <span className="manage-address">{mosque.address}</span>
                           ) : null}
                         </td>
                         <td>{mosque.governorate}</td>
@@ -714,6 +776,12 @@ export function ManageMosquesPanel() {
             </div>
           </div>
 
+          {createDuplicateError ? (
+            <p className="manage-create-alert" role="alert">
+              {createDuplicateError}
+            </p>
+          ) : null}
+
           <div className="manage-create-layout">
             <div className="manage-create-fields">
               <div className="manage-edit-grid">
@@ -740,6 +808,7 @@ export function ManageMosquesPanel() {
                     }
                     onChange={(e) => {
                       const name = e.target.value
+                      clearCreateDuplicateError()
                       setCreateForm((p) => ({ ...p, name }))
                       if (createFields.shouldShow('name')) {
                         createFields.validateField('name', () =>
@@ -819,6 +888,7 @@ export function ManageMosquesPanel() {
                     }
                     onChange={(e) => {
                       const latitude = e.target.value
+                      clearCreateDuplicateError()
                       setCreateForm((p) => ({ ...p, latitude }))
                       if (createFields.shouldShow('latitude')) {
                         createFields.validateField('latitude', () =>
@@ -850,6 +920,7 @@ export function ManageMosquesPanel() {
                     }
                     onChange={(e) => {
                       const longitude = e.target.value
+                      clearCreateDuplicateError()
                       setCreateForm((p) => ({ ...p, longitude }))
                       if (createFields.shouldShow('longitude')) {
                         createFields.validateField('longitude', () =>

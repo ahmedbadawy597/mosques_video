@@ -1,8 +1,5 @@
 import type { FocusEvent } from 'react'
-import {
-  GOVERNORATE_ENTRIES,
-  formatGovernorateOption,
-} from '@/constants/governorates'
+import { GOVERNORATE_ENTRIES } from '@/constants/governorates'
 
 interface GovernorateSelectProps {
   id?: string
@@ -18,7 +15,7 @@ interface GovernorateSelectProps {
   'aria-label'?: string
 }
 
-/** Professional RTL governorate dropdown: code · name (from gov_code.xls). */
+/** RTL governorate dropdown listing official names. */
 export function GovernorateSelect({
   id,
   value,
@@ -43,7 +40,7 @@ export function GovernorateSelect({
       {allowEmpty ? <option value="">{emptyLabel}</option> : null}
       {GOVERNORATE_ENTRIES.map((gov) => (
         <option key={gov.code} value={gov.name}>
-          {formatGovernorateOption(gov)}
+          {gov.name}
         </option>
       ))}
     </select>

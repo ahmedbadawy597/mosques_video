@@ -102,6 +102,21 @@ export async function searchMosques(
   }
 }
 
+export async function findMosqueAtLocation(
+  latitude: number,
+  longitude: number,
+): Promise<MosqueSearchHit | null> {
+  const qs = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+  })
+  const data = await apiGet<MosqueSearchHit | null>(
+    `/mosques/at-location?${qs.toString()}`,
+    true,
+  )
+  return data ?? null
+}
+
 export async function listGovernorates(): Promise<GovernorateCount[]> {
   const data = await apiGet<GovernorateCount[]>('/mosques/governorates', true)
   return Array.isArray(data) ? data : []

@@ -45,13 +45,6 @@ function normalizeArabic(value: string): string {
     .replace(/\s+/g, ' ')
 }
 
-export function formatGovernorateOption(entry: {
-  code: number
-  name: string
-}): string {
-  return `${String(entry.code).padStart(2, '0')} · ${entry.name}`
-}
-
 export function findGovernorateByName(
   name: string | null | undefined,
 ): GovernorateEntry | null {
