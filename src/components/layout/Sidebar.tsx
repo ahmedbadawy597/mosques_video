@@ -16,15 +16,6 @@ interface NavItem {
 
 const APP_NAV: NavItem[] = [
   {
-    to: '/manage',
-    label: 'إدارة المساجد',
-    hint: 'بحث · رفع فيديو · تعديل',
-    icon: 'fa-mosque',
-    end: false,
-    section: 'العمل اليومي',
-    permission: Permission.MOSQUES_MANAGE,
-  },
-  {
     to: '/',
     label: 'الرئيسية',
     hint: 'المؤشرات والفيديوهات',
@@ -41,6 +32,15 @@ const APP_NAV: NavItem[] = [
     end: false,
     section: 'المتابعة',
     permission: Permission.REPORTS_VIEW,
+  },
+  {
+    to: '/manage',
+    label: 'إدارة المساجد',
+    hint: 'بحث · رفع فيديو · تعديل',
+    icon: 'fa-mosque',
+    end: false,
+    section: 'العمل اليومي',
+    permission: Permission.MOSQUES_MANAGE,
   },
   {
     to: '/admin/users',
