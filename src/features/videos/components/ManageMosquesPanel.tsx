@@ -39,7 +39,13 @@ import {
   uploadMosqueVideo,
 } from '../services/mosquesApi'
 import type { VideoRecord } from '../types'
-import { DUPLICATE_MOSQUE_LOCATION_MESSAGE } from '../utils/mosqueDuplicate'
+import {
+  DUPLICATE_MOSQUE_LOCATION_MESSAGE,
+  DUPLICATE_MOSQUE_NAME_LOCATION_MESSAGE,
+  duplicateMosqueNameMessage,
+  isSameMapLocation,
+  normalizeMosqueName,
+} from '../utils/mosqueDuplicate'
 import {
   BOUNDARY_UNAVAILABLE_MESSAGE,
   isPointInsideGovernorate,
@@ -62,10 +68,29 @@ interface Toast {
 async function findCreateDuplicateMessage(
   latitude: number,
   longitude: number,
+  name: string,
+  governorate: string,
 ): Promise<string | null> {
   try {
-    const duplicate = await findMosqueAtLocation(latitude, longitude)
-    return duplicate ? DUPLICATE_MOSQUE_LOCATION_MESSAGE : null
+    const duplicate = await findMosqueAtLocation(
+      latitude,
+      longitude,
+      name,
+      governorate,
+      getGovernorateCode(governorate) ?? undefined,
+    )
+    if (!duplicate) return null
+    const samePoint = isSameMapLocation(
+      latitude,
+      longitude,
+      duplicate.latitude,
+      duplicate.longitude,
+    )
+    if (samePoint) return DUPLICATE_MOSQUE_LOCATION_MESSAGE
+    if (normalizeMosqueName(duplicate.name) === normalizeMosqueName(name)) {
+      return duplicateMosqueNameMessage(governorate || duplicate.governorate)
+    }
+    return DUPLICATE_MOSQUE_NAME_LOCATION_MESSAGE
   } catch {
     return null
   }
@@ -75,7 +100,7 @@ function isDuplicateMosqueError(err: unknown, message: string): boolean {
   if (err instanceof ApiError && (err.status === 409 || err.code === 'CONFLICT')) {
     return true
   }
-  return message.includes('نفس الموقع')
+  return message.includes('نفس الموقع') || message.includes('بنفس الاسم')
 }
 
 export function ManageMosquesPanel() {
@@ -369,6 +394,8 @@ export function ManageMosquesPanel() {
       const duplicateMessage = await findCreateDuplicateMessage(
         latitude,
         longitude,
+        name,
+        createForm.governorate,
       )
       if (duplicateMessage) {
         showCreateDuplicateError(duplicateMessage)
@@ -903,34 +930,63 @@ export function ManageMosquesPanel() {
 
               {listTotal > PAGE_SIZE ? (
                 <div className="manage-pagination" aria-label="تصفح الصفحات">
-                  <Button
-                    type="button"
-                    variant="soft"
-                    disabled={listLoading || page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  >
-                    <i className="fa-solid fa-arrow-right" aria-hidden />
-                    السابق
-                  </Button>
+                  <div className="manage-pagination-actions">
+                    <Button
+                      type="button"
+                      variant="soft"
+                      disabled={listLoading || page <= 1}
+                      onClick={() => setPage(1)}
+                      aria-label="الصفحة الأولى"
+                    >
+                      <i className="fa-solid fa-angles-right" aria-hidden />
+                      الأولى
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="soft"
+                      disabled={listLoading || page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    >
+                      <i className="fa-solid fa-arrow-right" aria-hidden />
+                      السابق
+                    </Button>
+                  </div>
                   <span className="manage-pagination-meta">
                     صفحة {page} من {Math.max(1, Math.ceil(listTotal / PAGE_SIZE))}
                   </span>
-                  <Button
-                    type="button"
-                    variant="soft"
-                    disabled={
-                      listLoading ||
-                      page >= Math.ceil(listTotal / PAGE_SIZE)
-                    }
-                    onClick={() =>
-                      setPage((p) =>
-                        Math.min(Math.ceil(listTotal / PAGE_SIZE), p + 1),
-                      )
-                    }
-                  >
-                    التالي
-                    <i className="fa-solid fa-arrow-left" aria-hidden />
-                  </Button>
+                  <div className="manage-pagination-actions">
+                    <Button
+                      type="button"
+                      variant="soft"
+                      disabled={
+                        listLoading ||
+                        page >= Math.ceil(listTotal / PAGE_SIZE)
+                      }
+                      onClick={() =>
+                        setPage((p) =>
+                          Math.min(Math.ceil(listTotal / PAGE_SIZE), p + 1),
+                        )
+                      }
+                    >
+                      التالي
+                      <i className="fa-solid fa-arrow-left" aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="soft"
+                      disabled={
+                        listLoading ||
+                        page >= Math.ceil(listTotal / PAGE_SIZE)
+                      }
+                      onClick={() =>
+                        setPage(Math.max(1, Math.ceil(listTotal / PAGE_SIZE)))
+                      }
+                      aria-label="الصفحة الأخيرة"
+                    >
+                      الأخيرة
+                      <i className="fa-solid fa-angles-left" aria-hidden />
+                    </Button>
+                  </div>
                 </div>
               ) : null}
             </section>

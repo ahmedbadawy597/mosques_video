@@ -105,16 +105,36 @@ export async function searchMosques(
 export async function findMosqueAtLocation(
   latitude: number,
   longitude: number,
+  name?: string,
+  governorate?: string,
+  govCode?: number,
 ): Promise<MosqueSearchHit | null> {
   const qs = new URLSearchParams({
     latitude: String(latitude),
     longitude: String(longitude),
   })
-  const data = await apiGet<MosqueSearchHit | null>(
-    `/mosques/at-location?${qs.toString()}`,
-    true,
-  )
-  return data ?? null
+  if (name?.trim()) qs.set('name', name.trim())
+  if (governorate?.trim()) qs.set('governorate', governorate.trim())
+  if (govCode != null) qs.set('govCode', String(govCode))
+  try {
+    const data = await apiGet<MosqueSearchHit | null>(
+      `/mosques/at-location?${qs.toString()}`,
+      true,
+    )
+    return data ?? null
+  } catch (err) {
+    if (!name?.trim() && !governorate?.trim() && govCode == null) throw err
+    // An older backend rejects the extra parameters. Fall back to the
+    // location-only lookup so the exact-location check still runs.
+    qs.delete('name')
+    qs.delete('governorate')
+    qs.delete('govCode')
+    const data = await apiGet<MosqueSearchHit | null>(
+      `/mosques/at-location?${qs.toString()}`,
+      true,
+    )
+    return data ?? null
+  }
 }
 
 export async function listGovernorates(): Promise<GovernorateCount[]> {

@@ -1,7 +1,7 @@
 .app-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 1200;
   display: grid;
   align-items: end;
   justify-items: stretch;

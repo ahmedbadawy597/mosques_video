@@ -41,6 +41,34 @@ describe('mosque duplicate location helpers', () => {
       }),
     ).toBe(false)
     expect(
+      isDuplicateMosqueAtLocation(
+        {
+          name: 'الشخ عبد الحميد عوض',
+          latitude: 30.05667800028758,
+          longitude: 31.346704999578133,
+        },
+        {
+          name: 'الشخ عبد الحميد عوض',
+          latitude: 30.056621000341448,
+          longitude: 31.34670399975323,
+        },
+      ),
+    ).toBe(true)
+    expect(
+      isDuplicateMosqueAtLocation(
+        {
+          name: 'مسجد مختلف',
+          latitude: 30.05667800028758,
+          longitude: 31.346704999578133,
+        },
+        {
+          name: 'الشخ عبد الحميد عوض',
+          latitude: 30.056621000341448,
+          longitude: 31.34670399975323,
+        },
+      ),
+    ).toBe(false)
+    expect(
       findDuplicateMosqueAtLocation(candidate, [
         {
           name: 'مسجد بعيد',
