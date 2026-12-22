@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { FieldError } from '@/components/ui/FieldError'
@@ -33,6 +40,13 @@ import {
 } from '../services/mosquesApi'
 import type { VideoRecord } from '../types'
 import { DUPLICATE_MOSQUE_LOCATION_MESSAGE } from '../utils/mosqueDuplicate'
+import {
+  BOUNDARY_UNAVAILABLE_MESSAGE,
+  isPointInsideGovernorate,
+  loadGovernorateBoundary,
+  outsideGovernorateMessage,
+} from '../services/governorateBoundary'
+import type { Feature } from 'geojson'
 import { LocationPickerMap } from './LocationPickerMap'
 import './manage-mosques.css'
 
@@ -103,6 +117,18 @@ export function ManageMosquesPanel() {
   const [createDuplicateError, setCreateDuplicateError] = useState<string | null>(
     null,
   )
+  const [governorateBoundary, setGovernorateBoundary] = useState<Feature | null>(
+    null,
+  )
+  const [boundaryStatus, setBoundaryStatus] = useState<
+    'idle' | 'loading' | 'ready' | 'error'
+  >('idle')
+  const [boundaryError, setBoundaryError] = useState<string | null>(null)
+  const [boundaryChecking, setBoundaryChecking] = useState(false)
+  const [rejectedPickMessage, setRejectedPickMessage] = useState<string | null>(
+    null,
+  )
+  const boundaryCheckRef = useRef(0)
 
   const linkFields = useFormErrors(['videoUrl', 'videoFile'] as const)
   const createFields = useFormErrors([
@@ -328,6 +354,18 @@ export function ManageMosquesPanel() {
     setCreateDuplicateError(null)
     setBusy(true)
     try {
+      if (boundaryStatus !== 'ready') {
+        setBoundaryError(
+          boundaryStatus === 'error'
+            ? 'تعذر تحميل حدود المحافظة من طبقة المحافظات. حاول اختيار المحافظة مرة أخرى.'
+            : 'انتظر حتى يتم تحميل حدود المحافظة على الخريطة.',
+        )
+        return
+      }
+      const insideBoundary = await checkCreateBoundary(latitude, longitude)
+      if (!insideBoundary) return
+      setBoundaryError(null)
+
       const duplicateMessage = await findCreateDuplicateMessage(
         latitude,
         longitude,
@@ -368,6 +406,8 @@ export function ManageMosquesPanel() {
       })
       setCreateFile(null)
       setCreateDuplicateError(null)
+      setBoundaryError(null)
+      setRejectedPickMessage(null)
       createFields.reset()
       setTab('link')
       await Promise.all([refreshList(), refreshStats(), reloadCatalog()])
@@ -436,6 +476,146 @@ export function ManageMosquesPanel() {
     Number.isFinite(Number(createForm.longitude))
       ? Number(createForm.longitude)
       : null
+
+  useEffect(() => {
+    const governorate = createForm.governorate.trim()
+    setBoundaryError(null)
+    if (!governorate) {
+      setGovernorateBoundary(null)
+      setBoundaryStatus('idle')
+      return
+    }
+
+    let cancelled = false
+    setGovernorateBoundary(null)
+    setBoundaryStatus('loading')
+    loadGovernorateBoundary(governorate)
+      .then((feature) => {
+        if (cancelled) return
+        setGovernorateBoundary(feature)
+        setBoundaryStatus('ready')
+      })
+      .catch(() => {
+        if (cancelled) return
+        setGovernorateBoundary(null)
+        setBoundaryStatus('error')
+        setBoundaryError(
+          'تعذر تحميل حدود المحافظة من طبقة المحافظات. حاول اختيار المحافظة مرة أخرى.',
+        )
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [createForm.governorate])
+
+  const checkCreateBoundary = useCallback(
+    async (latitude: number, longitude: number): Promise<boolean> => {
+      const governorate = createForm.governorate.trim()
+      if (!governorate) return true
+      try {
+        const inside = await isPointInsideGovernorate(
+          governorate,
+          latitude,
+          longitude,
+        )
+        if (!inside) {
+          setBoundaryError(outsideGovernorateMessage(governorate))
+        }
+        return inside
+      } catch {
+        setBoundaryError(BOUNDARY_UNAVAILABLE_MESSAGE)
+        return false
+      }
+    },
+    [createForm.governorate],
+  )
+
+  const canPickCreateLocation = useCallback(
+    async (latitude: number, longitude: number) => {
+      if (!createForm.governorate.trim()) {
+        setBoundaryError('اختر المحافظة أولاً لتحديد موقع داخل حدودها.')
+        return false
+      }
+      if (boundaryStatus !== 'ready') {
+        setBoundaryError(
+          boundaryStatus === 'error'
+            ? 'تعذر تحميل حدود المحافظة من طبقة المحافظات. حاول اختيار المحافظة مرة أخرى.'
+            : 'جاري تحميل حدود المحافظة. انتظر حتى تظهر الحدود على الخريطة.',
+        )
+        return false
+      }
+      setBoundaryChecking(true)
+      try {
+        const governorate = createForm.governorate.trim()
+        let inside = false
+        try {
+          inside = await isPointInsideGovernorate(
+            governorate,
+            latitude,
+            longitude,
+          )
+        } catch {
+          setRejectedPickMessage(BOUNDARY_UNAVAILABLE_MESSAGE)
+          return false
+        }
+        if (!inside) {
+          setRejectedPickMessage(
+            `لا يمكن وضع النقطة خارج حدود ${governorate}. اختر نقطة داخل حدود المحافظة.`,
+          )
+          return false
+        }
+        setRejectedPickMessage(null)
+        setBoundaryError(null)
+        return true
+      } finally {
+        setBoundaryChecking(false)
+      }
+    },
+    [boundaryStatus, createForm.governorate],
+  )
+
+  useEffect(() => {
+    const governorate = createForm.governorate.trim()
+    if (
+      !governorate ||
+      boundaryStatus !== 'ready' ||
+      createLat == null ||
+      createLng == null ||
+      validateLatitude(createForm.latitude) ||
+      validateLongitude(createForm.longitude)
+    ) {
+      return
+    }
+
+    const sequence = ++boundaryCheckRef.current
+    const timer = window.setTimeout(() => {
+      setBoundaryChecking(true)
+      void checkCreateBoundary(createLat, createLng)
+        .then((inside) => {
+          if (sequence !== boundaryCheckRef.current) return
+          if (inside) {
+            setBoundaryError(null)
+            setRejectedPickMessage(null)
+          }
+        })
+        .finally(() => {
+          if (sequence === boundaryCheckRef.current) setBoundaryChecking(false)
+        })
+    }, 400)
+
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [
+    boundaryStatus,
+    checkCreateBoundary,
+    createForm.governorate,
+    createForm.latitude,
+    createForm.longitude,
+    createLat,
+    createLng,
+  ])
 
   const pickCreateLocation = (lat: number, lng: number) => {
     const latitude = lat.toFixed(6)
@@ -782,6 +962,12 @@ export function ManageMosquesPanel() {
             </p>
           ) : null}
 
+          {boundaryError || rejectedPickMessage ? (
+            <p className="manage-create-alert" role="alert">
+              {boundaryError || rejectedPickMessage}
+            </p>
+          ) : null}
+
           <div className="manage-create-layout">
             <div className="manage-create-fields">
               <div className="manage-edit-grid">
@@ -836,6 +1022,8 @@ export function ManageMosquesPanel() {
                     className={`select${createFields.showError('governorate') ? ' is-invalid' : ''}`}
                     aria-label="المحافظة"
                     onChange={(value) => {
+                      setBoundaryError(null)
+                      setRejectedPickMessage(null)
                       setCreateForm((p) => ({
                         ...p,
                         governorate: value,
@@ -1003,7 +1191,15 @@ export function ManageMosquesPanel() {
               <div className="manage-create-map-head">
                 <div>
                   <h4>تحديد الموقع</h4>
-                  <p>انقر على الخريطة أو اسحب العلامة</p>
+                  <p>
+                    {createForm.governorate
+                      ? boundaryStatus === 'loading'
+                        ? `جاري تحميل حدود ${createForm.governorate}…`
+                        : boundaryChecking
+                          ? 'جاري التحقق من موقع النقطة داخل حدود المحافظة…'
+                          : `انقر داخل حدود ${createForm.governorate} أو اسحب العلامة`
+                      : 'اختر المحافظة لعرض حدودها على الخريطة'}
+                  </p>
                 </div>
                 <div className="manage-create-map-tools">
                   {createLat != null && createLng != null ? (
@@ -1035,6 +1231,9 @@ export function ManageMosquesPanel() {
                     latitude={createLat}
                     longitude={createLng}
                     onPick={pickCreateLocation}
+                    boundary={governorateBoundary}
+                    boundaryKey={createForm.governorate}
+                    canPick={canPickCreateLocation}
                   />
                 ) : (
                   <div className="manage-create-map-placeholder">
@@ -1046,7 +1245,16 @@ export function ManageMosquesPanel() {
           </div>
 
           <div className="manage-create-actions">
-            <Button type="submit" disabled={busy || !createFormValid}>
+            <Button
+              type="submit"
+              disabled={
+                busy ||
+                !createFormValid ||
+                boundaryChecking ||
+                boundaryStatus !== 'ready' ||
+                Boolean(boundaryError)
+              }
+            >
               <i className="fa-solid fa-floppy-disk" aria-hidden />
               {busy ? 'جاري الحفظ…' : 'حفظ المسجد على الطبقة'}
             </Button>
@@ -1253,7 +1461,16 @@ export function ManageMosquesPanel() {
           <div className="manage-create-map-overlay-bar">
             <div>
               <strong>تحديد الموقع على الخريطة</strong>
-              <p>انقر أو اسحب العلامة — تُحدَّث الإحداثيات فوراً</p>
+              <p>
+                {createForm.governorate
+                  ? `انقر داخل حدود ${createForm.governorate} أو اسحب العلامة`
+                  : 'اختر المحافظة لعرض حدودها على الخريطة'}
+              </p>
+              {boundaryError || rejectedPickMessage ? (
+                <p className="manage-create-map-boundary-error" role="alert">
+                  {boundaryError || rejectedPickMessage}
+                </p>
+              ) : null}
             </div>
             <div className="manage-create-map-tools">
               {createLat != null && createLng != null ? (
@@ -1277,6 +1494,9 @@ export function ManageMosquesPanel() {
               latitude={createLat}
               longitude={createLng}
               onPick={pickCreateLocation}
+              boundary={governorateBoundary}
+              boundaryKey={createForm.governorate}
+              canPick={canPickCreateLocation}
             />
           </div>
         </div>
