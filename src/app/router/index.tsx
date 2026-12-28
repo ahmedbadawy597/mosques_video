@@ -62,9 +62,11 @@ export function AppRouter() {
         {
           index: true,
           element: (
-            <SuspensePage>
-              <HomePage />
-            </SuspensePage>
+            <PermissionRoute permission={Permission.DASHBOARD_VIEW}>
+              <SuspensePage>
+                <HomePage />
+              </SuspensePage>
+            </PermissionRoute>
           ),
         },
         {
@@ -94,9 +96,11 @@ export function AppRouter() {
         {
           path: 'reports',
           element: (
-            <SuspensePage>
-              <ReportsPage />
-            </SuspensePage>
+            <PermissionRoute permission={Permission.REPORTS_VIEW}>
+              <SuspensePage>
+                <ReportsPage />
+              </SuspensePage>
+            </PermissionRoute>
           ),
         },
         {

@@ -1,8 +1,13 @@
 /** Mirrors mosques_backend centralized permissions. */
 
-export type AppRole = 'admin' | 'assistant' | 'minister'
+export type AppRole = 'admin' | 'assistant' | 'dronetech_staff' | 'minister'
 
-export const APP_ROLES: AppRole[] = ['admin', 'assistant', 'minister']
+export const APP_ROLES: AppRole[] = [
+  'admin',
+  'assistant',
+  'dronetech_staff',
+  'minister',
+]
 
 export const Permission = {
   DASHBOARD_VIEW: 'dashboard:view',
@@ -34,12 +39,19 @@ export const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
     Permission.VIDEOS_READ,
     Permission.VIDEOS_MANAGE,
   ],
+  dronetech_staff: [
+    Permission.MOSQUES_READ,
+    Permission.MOSQUES_MANAGE,
+    Permission.VIDEOS_READ,
+    Permission.VIDEOS_MANAGE,
+  ],
   admin: [...ALL_PERMISSIONS],
 }
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   admin: 'مسؤول النظام',
   assistant: 'مساعد',
+  dronetech_staff: 'فريق درون تك',
   minister: 'الوزير',
 }
 
@@ -48,8 +60,8 @@ export function normalizeRole(
 ): AppRole | null {
   if (!role) return null
   const value = role.toLowerCase()
-  if (value === 'admin' || value === 'assistant' || value === 'minister') {
-    return value
+  if ((APP_ROLES as string[]).includes(value)) {
+    return value as AppRole
   }
   // Backward-compatible alias for ministry naming
   if (value === 'ministry') return 'minister'

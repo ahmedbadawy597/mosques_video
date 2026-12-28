@@ -69,7 +69,7 @@ export function resolveUserRole(
   )
 }
 
-/** Any authorized application user (admin, assistant, minister). */
+/** Any authorized application user. */
 export function isAppUser(user: AuthUser | null | undefined): boolean {
   return resolveUserRole(user) !== null
 }
@@ -86,7 +86,7 @@ export function userCan(
   )
 }
 
-/** Operational staff who can manage mosques (assistant or admin). */
+/** Operational staff who can manage mosques. */
 export function isStaffUser(user: AuthUser | null | undefined): boolean {
   return userCan(user, Permission.MOSQUES_MANAGE)
 }

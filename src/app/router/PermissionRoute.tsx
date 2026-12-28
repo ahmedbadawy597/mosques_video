@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { LoadingState } from '@/components/common/LoadingState'
-import type { Permission } from '@/lib/auth/permissions'
+import { Permission } from '@/lib/auth/permissions'
 
 interface PermissionRouteProps {
   children: ReactNode
@@ -15,7 +15,7 @@ interface PermissionRouteProps {
 export function PermissionRoute({
   children,
   permission,
-  fallbackTo = '/',
+  fallbackTo,
 }: PermissionRouteProps) {
   const { loading, isAuthenticated, can } = useAuth()
 
@@ -28,7 +28,14 @@ export function PermissionRoute({
   }
 
   if (!can(permission)) {
-    return <Navigate to={fallbackTo} replace />
+    const home = can(Permission.DASHBOARD_VIEW)
+      ? '/'
+      : can(Permission.MOSQUES_MANAGE)
+        ? '/manage'
+        : null
+    const target = fallbackTo ?? home
+    if (!target) return null
+    return <Navigate to={target} replace />
   }
 
   return children

@@ -95,7 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       isAuthenticated: Boolean(user) && isAppUser(user),
-      isAssistant: role === 'assistant' || role === 'admin',
+      isAssistant:
+        role === 'assistant' || role === 'dronetech_staff' || role === 'admin',
       isStaff: isStaffUser(user),
       isAdmin: role === 'admin',
       isMinister: role === 'minister',

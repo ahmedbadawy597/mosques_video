@@ -20,6 +20,21 @@ describe('permissions', () => {
     expect(ROLE_PERMISSIONS.minister).toContain(Permission.REPORTS_VIEW)
   })
 
+  it('gives dronetech_staff full mosque management only', () => {
+    expect(normalizeRole('dronetech_staff')).toBe('dronetech_staff')
+    const allowed: string[] = [
+      Permission.MOSQUES_READ,
+      Permission.MOSQUES_MANAGE,
+      Permission.VIDEOS_READ,
+      Permission.VIDEOS_MANAGE,
+    ]
+    for (const permission of Object.values(Permission)) {
+      expect(hasPermission('dronetech_staff', permission)).toBe(
+        allowed.includes(permission),
+      )
+    }
+  })
+
   it('honors explicit permission lists from /auth/me', () => {
     expect(
       hasPermission('minister', Permission.USERS_MANAGE, [

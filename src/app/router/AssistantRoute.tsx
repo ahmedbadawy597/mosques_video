@@ -6,10 +6,10 @@ interface AssistantRouteProps {
   children: ReactNode
 }
 
-/** Protects إدارة المساجد — requires mosques:manage (assistant or admin). */
+/** Protects إدارة المساجد — requires mosques:manage. */
 export function AssistantRoute({ children }: AssistantRouteProps) {
   return (
-    <PermissionRoute permission={Permission.MOSQUES_MANAGE} fallbackTo="/">
+    <PermissionRoute permission={Permission.MOSQUES_MANAGE}>
       {children}
     </PermissionRoute>
   )

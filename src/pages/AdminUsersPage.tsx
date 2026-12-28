@@ -27,6 +27,7 @@ type ModalMode = 'create' | 'edit' | 'password' | null
 const ROLE_HINTS: Record<AppRole, string> = {
   admin: 'صلاحيات كاملة بما فيها إدارة المستخدمين وسجلات التدقيق',
   assistant: 'تشغيل المنصة: إدارة المساجد ورفع الفيديوهات',
+  dronetech_staff: 'إدارة المساجد فقط — كل صلاحيات المساجد والفيديوهات',
   minister: 'عرض فقط — الرئيسية والتقارير',
 }
 

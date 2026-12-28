@@ -7,7 +7,7 @@ interface ProtectedRouteProps {
   children: ReactNode
 }
 
-/** Requires any authenticated application user (admin, assistant, or minister). */
+/** Requires any authenticated application user. */
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { loading, isAuthenticated } = useAuth()
   const location = useLocation()
